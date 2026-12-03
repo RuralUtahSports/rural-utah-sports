@@ -1,6 +1,6 @@
 # RUS Football Data Audit
 
-Generated: 2026-12-02T14:01:20.726Z
+Generated: 2026-12-03T11:37:33.214Z
 
 **0 errors • 5 warnings**
 
