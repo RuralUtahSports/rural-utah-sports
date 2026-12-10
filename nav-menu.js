@@ -127,8 +127,8 @@
   };
   const path = (
       location.pathname.split("/").pop() || "index.html"
-    ).toLowerCase(),
-    active = (href) => path === href.toLowerCase(),
+    ).toLowerCase().replace(/^football\.html$/, "index.html"),
+    active = (href) => path === href.toLowerCase().replace(/^football\.html$/, "index.html"),
     groupActive = (items) => items.some(([, href]) => active(href)) || (items.some(([label]) => label === "Stat Leaders") && ["stat-leaders.html", "basketball-stat-leaders.html"].includes(path));
   function injectStyles() {
     if (document.getElementById("rus-nav-v2")) return;
@@ -487,7 +487,8 @@
     if (host) {
       host.classList.add("rus-nav");
       host.innerHTML = [
-        link("Home", "index.html", "home-link"),
+        link("Home", "football.html", "home-link"),
+        `<a href="index.html">Choose Sport</a>`,
         link("Game Week", "game-week.html"),
         dropdown("Teams", "teams"),
         link("Players", "players.html"),
@@ -566,7 +567,7 @@
       logo.setAttribute("role", "link");
       logo.setAttribute("tabindex", "0");
       const go = () => {
-        location.href = "index.html";
+        location.href = "football.html";
       };
       logo.addEventListener("click", go);
       logo.addEventListener("keydown", (e) => {
