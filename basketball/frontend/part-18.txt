@@ -1,0 +1,89 @@
+"176">'+date(days[0])+'</text><text x="475" text-anchor="end" y="176">'+date(days.at(-1))+'</text></svg><select aria-label="Ranking date">'+days.map(d=>'<option>'+date(d)+'</option>').join('')+'</select> <strong></strong>';
+ let s=q('select',e),svg=q('svg',e);function show(i){s.selectedIndex=i;q('path:last-of-type',svg).setAttribute('d','M'+x(i)+' 9v147');q('strong',e).innerHTML=names.map((n,j)=>'<span style="color:'+colors[j]+'">'+esc(n)+' '+at(n,days[i])+'</span>').join(' · ')}
+ s.onchange=()=>show(s.selectedIndex);svg.onpointermove=svg.onpointerdown=a=>show(Math.max(0,Math.min(days.length-1,Math.round(((a.clientX-svg.getBoundingClientRect().left)/svg.clientWidth*500-25)/450*(days.length-1)))));show(days.length-1)
+}
+function table(gs,n,p=false){return '<div class="jp-table-wrap"></div>'}
+function profile(n){
+ const t=T[n],e=q('#team-'+t.slug),gs=by[n]||[],done=gs.filter(g=>g[3]!=null),future=gs.filter(g=>g[3]==null),next=future.find(g=>g[0]>=today),panel=i=>q('.jp-panel-'+i,e),replace=(i,rows)=>{let a=q('.jp-table-wrap',panel(i));if(a)a.outerHTML=table(rows,n);else panel(i).insertAdjacentHTML('beforeend',table(rows,n))};
+ nums(panel(0),[record(t),rank(n),'#'+t.cr,t.rating.toFixed(3)]);
+ let block='<div class="jp-next">'+(next?'<div><small>'+date(next[0])+' · '+site(next,n)+'</small><b>'+link(n)+' vs. '+link(opp(next,n))+'</b><a href="'+game(next)+'">Game Center →</a></div><strong>'+score(next,n,true)+'</strong>':'No upcoming games listed')+'</div>';
+ if(q('.jp-next',e))q('.jp-next',e).outerHTML=block;else all('h3',panel(0))[1]?.insertAdjacentHTML('afterend',block);
+ replace(0,done.slice(-5).reverse());replace(1,gs);set('p',done.length+' completed · '+future.length+' other listed games.',panel(1));
+ let months=Object.entries(group(future,g=>month(g[0]))),prev=q('select',panel(2))?.value;
+ panel(2).innerHTML='<h3>Upcoming projections</h3><p>Scores are team–opponent. Projections may change.</p><select aria-label="Projection month">'+months.map(([m])=>'<option>'+m+'</option>').join('')+'</select><div></div>';let sel=q('select',panel(2));if(months.some(([m])=>m===prev))sel.value=prev;sel.onchange=()=>fill('div',table(months[sel.selectedIndex]?.[1]||[],n,true),panel(2));sel.onchange();
+ nums(panel(3),[rank(n),t.change==null?dash:(t.change>0?'+':'')+t.change,'#'+t.cr,at(n,'2026-11-17')]);all('.jp-rank-reading,.jp-rank-hint',e).forEach(a=>a.remove());if(q('svg.jp-chart',e))q('svg.jp-chart',e).outerHTML='<div class="ranklive"></div>';trend(q('.ranklive',e),[n]);
+ nums(panel(4),[t.gp,t.gp?(100*t.w/t.gp).toFixed(1)+'%':dash,t.pf,t.pa,avg(t.pf,t),avg(t.pa,t),avg(t.pf-t.pa,t),t.pf-t.pa]);replace(4,done.filter(g=>won(g,n)));set('.jp-footer','BOYS HS Basketball · '+stamp,e)
+}
+function center(g){
+ const [d,a,b,ap,bp,p]=g,ns=[a,b],past=n=>(by[n]||[]).filter(k=>k[0]<d&&k[3]!=null).reverse(),common=[...new Set(past(a).map(k=>opp(k,a)))].filter(o=>past(b).some(k=>opp(k,b)===o)),card=(h,v)=>'<article class="gc-card"><h2>'+h+'</h2>'+v+'</article>',stats=[['Record',record],['State rank',t=>'#'+t.rank],['RUS rating',t=>t.rating.toFixed(3)],['Points / game',t=>avg(t.pf,t)],['Allowed / game',t=>avg(t.pa,t)],['Avg. margin',t=>avg(t.pf-t.pa,t)],['Rank on game date',(_,n)=>at(n,d)]];
+ match=document.getElementById('game-'+g.id);match.innerHTML='<div class="gc-mast">RURAL UTAH SPORTS · GAME CENTER</div><nav class="gc-nav"><a href="#boysScoreboard">← Scoreboard</a><a href="#gameCenter">Game Center</a><a href="#boysRankings">RUS Rankings</a></nav><div class="gc-content"><div class="gc-date">'+date(d)+' · '+(ap==null?'SCHEDULED':'FINAL')+'</div><h1>'+esc(a)+' vs. '+esc(b)+'</h1>'+ns.map((n,i)=>'<div class="gc-team op-'+(T[n]?.slug||'other')+'"><span class="gc-logo"></span><div class="gc-team-name"><small>'+site(g,n)+'</small><strong>'+link(n)+'</strong><small>'+(T[n]?rank(n)+' · '+T[n].cl+' · '+record(T[n]):'Outside RUS directory')+'</small></div><b class="gc-score">'+(g[i+3]??dash)+'</b></div>').join('')+card('RUS projections',p?esc(p[3])+' · '+score(g,a,true)+' · '+spread(g)+' · O/U '+tot(g)+' '+esc(p[4]||''):(ap==null?'No projection available':'No archived pick'))+card('Tale of the tape','<table class="gc-table"><tr><th>'+esc(a)+'</th><th>Current stats</th><th>'+esc(b)+'</th></tr>'+stats.map(([l,f])=>'<tr><td>'+(T[a]?f(T[a],a):dash)+'</td><th>'+l+'</th><td>'+(T[b]?f(T[b],b):dash)+'</td></tr>').join('')+'</table>')+card('Recent form','<div class="gc-dual">'+ns.map(n=>'<div><b>'+esc(n)+'</b>'+past(n).slice(0,5).map(k=>'<p>'+date(k[0])+' · '+esc(opp(k,n))+' '+result(k,n)+'</p>').join('')+'</div>').join('')+'</div>')+card('Common opponents',common.map(o=>'<p>'+esc(o)+' · '+ns.map(n=>esc(n)+' '+past(n).filter(k=>opp(k,n)===o).map(k=>result(k,n)).join(', ')).join(' / ')+'</p>').join('')||'No shared opponents before this game.')+card('Ranking trends','<div class="trend"></div><p>Includes reconstructed pregame ranks.</p>')+'</div>';trend(q('.trend',match),ns)
+}
+const baseline=new Set(Object.keys(ids)),key=g=>[g[0],...[g[1],g[2]].sort()].join('|');
+function standings(){
+ set('.rs-hero p','146 programs · '+stamp);set('.rs-note','Provisional standings. Existing same-region fixtures count except the three identified nonleague games. Added games need a REGION tag in the weekly status or site column to count toward region records. Overall records include tournament games.');
+ all('.rs-region').forEach(e=>{
+ let rows=all('tr[data-team]',e),names=rows.map(r=>r.dataset.team),ind=rows.length===1,count=0;
+ const pct=(w,l)=>w+l?w/(w+l):-1,fmt=v=>v<0?dash:v.toFixed(3).replace(/^0/,'');
+ rows.forEach(r=>{let n=r.dataset.team,t=T[n],gs=(by[n]||[]).filter(g=>g[3]!=null&&names.includes(opp(g,n))&&(g[7]??(baseline.has(key(g))&&!['2026-11-18|DRAPER APA|INTERMOUNTAIN CS','2026-12-04|ESCALANTE|PANGUITCH','2026-12-04|DUGWAY|MOUNT VERNON'].includes(key(g))))),w=gs.filter(g=>won(g,n)).length,l=gs.length-w,pf=0,pa=0;count+=gs.length;
+ gs.forEach(g=>{pf+=g[n===g[1]?3:4];pa+=g[n===g[1]?4:3]});r.p=pct(w,l);r.o=pct(t.w,t.l);r.r=t.rank;
+ [dash,null,ind?dash:w+'–'+l,fmt(r.p),gs.length?pf+'/'+pa:dash,gs.length?pf-pa:dash,record(t),fmt(r.o),t.pf-t.pa,rank(n)].forEach((v,i)=>{if(v==null)return;let c=r.cells[i];if(i===5||i===8){c.className=v>0?'rs-pos':v<0?'rs-neg':'';if(v>0)v='+'+v}(q('b',c)||c).textContent=v})
+ });rows.sort((a,b)=>b.p-a.p||b.o-a.o||a.r-b.r).forEach((r,i)=>{r.cells[0].textContent=r.p<0?dash:rows.findIndex(z=>z.p===r.p)+1;r.parentElement.append(r)});if(!ind)set('.rs-region-head small',rows.length+' TEAMS · '+count/2+' COUNTED REGION GAMES',e)
+ })
+}
+function forecast(){
+ let opened=new Set(all('#forecast details[open]').map(e=>e.dataset.day)),initial=!q('#forecast details');
+ const fold=(c,d,name,gs,v)=>'<details class="rus-pred-'+c+'" data-day="'+d+'" '+(opened.has(d)||initial&&(d===today||d===today.slice(0,7))?'open':'')+'><summary>'+name+' <span>'+gs.length+' games</span></summary>'+v+'</details>';
+ fill('#forecast',Object.entries(group(games.filter(g=>g[3]==null),g=>g[0].slice(0,7))).map(([m,gs])=>fold('month',m,month(gs[0][0]),gs,Object.entries(group(gs,g=>g[0])).map(([d,ls])=>fold('day',d,date(d),ls,'<div class="rus-pred-games">'+ls.map(g=>'<article class="rus-pred-card">'+link(g[1],'rus-pred-team')+link(g[2],'rus-pred-team')+'<div class="rus-pred-metrics"><div><small>RUS SPREAD</small><b>'+spread(g)+'</b></div><div><small>OVER/UNDER</small><b>'+tot(g)+'</b></div></div><a class="rus-pred-link" href="'+game(g)+'">Open Game Center →</a></article>').join('')+'</div>')).join(''))).join(''));
+ set('.rus-pred-head p','Spread and over/under projections · '+stamp);
+ set('#gameCenter .gc-note',games.length+' matchups · Open any game from a schedule or the scoreboard.');set('#gameCenter h2',date(today)+' matchups');fill('#gameCenter .gc-index-grid',games.filter(g=>g[0]===today).map(g=>'<a class="gc-index-item" href="'+game(g)+'">'+esc(g[1])+' vs. '+esc(g[2])+' →</a>').join('')||'No listed games today.')
+}
+function route(){
+ let id=location.hash.slice(1);if(!games.length)return;
+ if(id.startsWith('game-')){let g=lookup[id.slice(5)];if(g){center(g);if(!match.matches(":target")){location.hash="match";location.hash=id}}}
+ if(id.startsWith('team-')){let n=Object.keys(T).find(n=>'team-'+T[n].slug===id);if(n)profile(n)}
+}
+window.addEventListener('hashchange',()=>{route();if(location.hash.startsWith('#game-'))window.scrollTo(0,0)});
+function preview(){if(last)all('.rr-home-preview').forEach(e=>{if(q('a[href^="#team-"]',e))e.innerHTML=Object.keys(T).sort((a,b)=>T[a].rank-T[b].rank).slice(0,5).map(n=>'<a href="#team-'+T[n].slug+'"><b>'+rank(n)+'</b>'+esc(n)+'<small>'+T[n].rating.toFixed(3)+'</small></a>').join('')})}
+let oldRender=renderBasket;window.renderBasket=()=>{oldRender();preview()};
+window.applyLive=x=>{
+ if(x.rankDetails.length!==146||x.rankDetails.some(([n,r,c,w,l,rating])=>!T[n]||!Number.isFinite(rating))||!x.games.length||!x.history||!x.archive.length)throw Error('Incomplete sheet response');
+ let sig=JSON.stringify({...x,updated:null});stamp=x.updated;set('#sync','Updated · '+stamp+' MT');if(last===sig){set('#ac-status','Updated '+stamp+' (Mountain time)');return;}
+ today=x.today;history=x.history;games=x.games;by={};lookup={};
+ games.forEach(g=>{g.id=ids[key(g)]??=('n'+Array.from(key(g)).reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619)>>>0,2166136261));lookup[g.id]=g;if(!document.getElementById('game-'+g.id)){let el=document.createElement('section');el.id='game-'+g.id;el.className='gc-page';q('#match').before(el)}for(let n of g.slice(1,3))(by[n]??=[]).push(g)});
+ x.rankDetails.forEach(([n,r,cl,w,l,rating,cr,change])=>{
+ const done=(by[n]||[]).filter(g=>g[3]!=null),sum=i=>done.reduce((v,g)=>v+g[g[1]===n?i:7-i],0);
+ Object.assign(T[n],{rank:r,cl,w,l,rating,cr,change,gp:done.length,pf:sum(3),pa:sum(4)})});
+ all('.rr-row').sort((a,b)=>T[a.dataset.school].rank-T[b.dataset.school].rank).forEach(e=>{let n=e.dataset.school,t=T[n],v=t.change;set('.rr-state',t.rank,e);set('.rr-classrank',t.cr,e);set('.rr-rating',t.rating.toFixed(3),e);set('.rr-record',record(t),e);set('.rr-secondary .rr-state','#'+t.cr+' '+t.cl,e);set('.rr-secondary .rr-classrank',rank(n)+' state',e);let a=q('.rr-move',e);a.textContent=v==null?dash:v>0?'↑ '+v:v<0?'↓ '+(-v):0;a.className='rr-move '+(v>0?'up':v<0?'down':'flat');a.title='7-day change '+a.textContent;a.setAttribute('aria-label',a.title);e.parentElement.append(e)});
+ all('.team-card').forEach(e=>{let n=e.dataset.name,t=T[n];fill('.team-record',record(t)+'<small>W–L</small>',e);all('.team-detail b',e).forEach((b,i)=>b.textContent=[t.rating.toFixed(3),rank(n),'#'+t.cr][i])});
+ set('.rr-meta span',stamp);q('#sb-date').min=games[0][0];q('#sb-date').max=games.at(-1)[0]>today?games.at(-1)[0]:today;set('.sim-footer','V4 ratings and scores · '+stamp+' MT · Four-game scoring prior. Simulations use 12-point normal variation.');
+ standings();forecast();window.rusUpdateAccuracy(x);window.syncSim();route();last=sig;preview();document.body.classList.add("loaded")
+}
+})();
+</script><script>
+document.querySelectorAll('.team-card').forEach(c=>{let link=c.querySelector('a.jp-link');let img=link&&document.querySelector(link.getAttribute('href')+' .jp-hero img');if(img)c.querySelector('img').src=img.src});
+if(!location.hash||location.hash==='#picker')choose('basketball',false);
+</script><button id="rusBackTop" type="button" hidden aria-label="Back to top of page">↑ Back to Top</button><script>(function(){
+    var menu=document.getElementById('rusSharedNav');
+    var topButton=document.getElementById('rusBackTop');
+    function updateTop(){topButton.hidden=window.scrollY<300;}
+    window.addEventListener('scroll',updateTop,{passive:true});
+    topButton.addEventListener('click',function(){
+      window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    });
+    updateTop();
+    function sync(){
+      var id=location.hash.slice(1)||'basketCentral';
+      if(id.indexOf('team-')===0)id='teamDirectory';
+      if(id.indexOf('game-')===0||id==='match')id='gameCenter';
+      if(id.indexOf('region-')===0)id='boysStandings';
+      menu.querySelectorAll('a').forEach(function(a){
+        if(a.getAttribute('href')==='#'+id){a.setAttribute('aria-current','page');
+          var r=a.getBoundingClientRect(),m=menu.getBoundingClientRect();
+          if(r.left<m.left)menu.scrollLeft+=r.left-m.left;
+          else if(r.right>m.right)menu.scrollLeft+=r.right-m.right;
+        }else a.removeAttribute('aria-current');
+      });
+    }
+    menu.addEventListener('click',function(e){var a=e.target.closest('a');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();var hash=a.getAttribute('href');if(location.hash!==hash)location.hash=hash;setTimeout(function(){window.scrollTo(0,0);sync();},0);});
+    window.addEventListener('hashchange',sync);sync();
+  })();</script></body></html>
