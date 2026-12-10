@@ -2,7 +2,7 @@
 'use strict';
 const MOBILE='(max-width:700px)';
 const mq=matchMedia(MOBILE);
-const path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+const path=(location.pathname.split('/').pop()||'index.html').toLowerCase().replace(/^football\.html$/,'index.html');
 let shell=null,moreButton=null,lastFocus=null,backBar=null;
 
 const icons={
@@ -98,7 +98,7 @@ function sheetMarkup(nav){
     if(node.tagName==='A'){
       const a=node.cloneNode(true);a.removeAttribute('class');
       const href=(a.getAttribute('href')||'').toLowerCase();
-      if(!['index.html','teams.html','scoreboard.html','rankings.html'].includes(href))explore.push(a);
+      if(!['football.html','teams.html','scoreboard.html','rankings.html'].includes(href))explore.push(a);
       return;
     }
     if(node.tagName==='DETAILS'){
@@ -136,7 +136,7 @@ function sameAppReferrer(){
 function fallbackHref(){
   const pageBack=document.querySelector('main a.back[href],main .back[href]');
   if(pageBack?.getAttribute('href'))return pageBack.getAttribute('href');
-  return {'game.html':'scoreboard.html','team.html':'teams.html','player.html':'teams.html'}[path]||'index.html';
+  return {'game.html':'scoreboard.html','team.html':'teams.html','player.html':'teams.html'}[path]||'football.html';
 }
 function goBack(){
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -159,7 +159,7 @@ function buildShell(){
   const nav=document.querySelector('nav .rus-nav');if(!nav)return;
   document.body.classList.add('rus-mobile-shell-ready');
   const bottom=document.createElement('div');bottom.className='rus-mobile-bottom-nav';bottom.setAttribute('role','navigation');bottom.setAttribute('aria-label','Mobile navigation');
-  bottom.innerHTML=navLink('home','Home','index.html')+navLink('scores','Scores','scoreboard.html')+navLink('teams','Teams','teams.html')+navLink('rankings','Rankings','rankings.html')+`<button type="button" class="rus-mobile-more-button${activeFor('more')?' active':''}" aria-label="Open more navigation" aria-expanded="false">${icons.more}<span>More</span></button>`;
+  bottom.innerHTML=navLink('home','Home','football.html')+navLink('scores','Scores','scoreboard.html')+navLink('teams','Teams','teams.html')+navLink('rankings','Rankings','rankings.html')+`<button type="button" class="rus-mobile-more-button${activeFor('more')?' active':''}" aria-label="Open more navigation" aria-expanded="false">${icons.more}<span>More</span></button>`;
   document.body.appendChild(bottom);
   moreButton=bottom.querySelector('.rus-mobile-more-button');
 
