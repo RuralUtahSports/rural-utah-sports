@@ -6,7 +6,7 @@ const fail=message=>{
 };
 
 const js=fs.readFileSync('home-scorigami-carousel.js','utf8');
-const html=fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('football.html','utf8');
 const data=JSON.parse(fs.readFileSync('scorigami-latest.json','utf8'));
 
 for(const token of [
