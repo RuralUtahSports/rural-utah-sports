@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T04:18:45.166Z",
+  "updatedAt": "2026-12-10T19:55:44.474Z",
   "scope": "Every team-page-data file and every season in its Games section",
   "notes": {
     "suspiciousRepeatGames": "Flag only: same opponent, score and result repeated on a different date within 14 days. These are not auto-deleted because a real rematch is possible.",
@@ -8,16 +8,16 @@
   },
   "counts": {
     "teamPagesAudited": 118,
-    "scheduleRowsAudited": 68853,
+    "scheduleRowsAudited": 68857,
     "exactDuplicates": 0,
     "sameDateOpponentConflicts": 0,
     "sameDayMultipleOpponents": 53,
     "suspiciousRepeatGames": 3,
     "invalidRows": 0,
     "seasonSummaryMismatches": 0,
-    "reciprocalMismatches": 33,
+    "reciprocalMismatches": 37,
     "likelyOpponentTypos": 1,
-    "recent2025PlusIssues": 8
+    "recent2025PlusIssues": 12
   },
   "recent2025PlusIssues": [
     {
@@ -28,6 +28,86 @@
       "opponents": [
         "ALTAMONT",
         "UMA-LEHI"
+      ]
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BONNEVILLE",
+      "teamB": "CLEARFIELD",
+      "date": "10/3/2025",
+      "season": "2025",
+      "sideA": [
+        {
+          "team": "BONNEVILLE",
+          "opponent": "CLEARFIELD",
+          "date": "10/3/2025",
+          "teamScore": 19,
+          "opponentScore": 35,
+          "result": "L",
+          "season": "2025",
+          "index": 7
+        }
+      ],
+      "sideB": []
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BOX ELDER",
+      "teamB": "CLEARFIELD",
+      "date": "10/10/2025",
+      "season": "2025",
+      "sideA": [
+        {
+          "team": "BOX ELDER",
+          "opponent": "CLEARFIELD",
+          "date": "10/10/2025",
+          "teamScore": 24,
+          "opponentScore": 7,
+          "result": "W",
+          "season": "2025",
+          "index": 8
+        }
+      ],
+      "sideB": []
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BONNEVILLE",
+      "teamB": "CLEARFIELD",
+      "date": "10/4/2025",
+      "season": "2025",
+      "sideA": [],
+      "sideB": [
+        {
+          "team": "CLEARFIELD",
+          "opponent": "BONNEVILLE",
+          "date": "10/4/2025",
+          "teamScore": 35,
+          "opponentScore": 19,
+          "result": "W",
+          "season": "2025",
+          "index": 7
+        }
+      ]
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BOX ELDER",
+      "teamB": "CLEARFIELD",
+      "date": "10/9/2025",
+      "season": "2025",
+      "sideA": [],
+      "sideB": [
+        {
+          "team": "CLEARFIELD",
+          "opponent": "BOX ELDER",
+          "date": "10/9/2025",
+          "teamScore": 7,
+          "opponentScore": 24,
+          "result": "L",
+          "season": "2025",
+          "index": 8
+        }
       ]
     },
     {
@@ -777,6 +857,26 @@
     },
     {
       "type": "reciprocal-mismatch",
+      "teamA": "BONNEVILLE",
+      "teamB": "CLEARFIELD",
+      "date": "10/3/2025",
+      "season": "2025",
+      "sideA": [
+        {
+          "team": "BONNEVILLE",
+          "opponent": "CLEARFIELD",
+          "date": "10/3/2025",
+          "teamScore": 19,
+          "opponentScore": 35,
+          "result": "L",
+          "season": "2025",
+          "index": 7
+        }
+      ],
+      "sideB": []
+    },
+    {
+      "type": "reciprocal-mismatch",
       "teamA": "BOUNTIFUL",
       "teamB": "MAPLE MOUNTAIN",
       "date": "11/8/2024",
@@ -791,6 +891,26 @@
           "result": "W",
           "season": "2024",
           "index": 11
+        }
+      ],
+      "sideB": []
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BOX ELDER",
+      "teamB": "CLEARFIELD",
+      "date": "10/10/2025",
+      "season": "2025",
+      "sideA": [
+        {
+          "team": "BOX ELDER",
+          "opponent": "CLEARFIELD",
+          "date": "10/10/2025",
+          "teamScore": 24,
+          "opponentScore": 7,
+          "result": "W",
+          "season": "2025",
+          "index": 8
         }
       ],
       "sideB": []
@@ -834,6 +954,46 @@
         }
       ],
       "sideB": []
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BONNEVILLE",
+      "teamB": "CLEARFIELD",
+      "date": "10/4/2025",
+      "season": "2025",
+      "sideA": [],
+      "sideB": [
+        {
+          "team": "CLEARFIELD",
+          "opponent": "BONNEVILLE",
+          "date": "10/4/2025",
+          "teamScore": 35,
+          "opponentScore": 19,
+          "result": "W",
+          "season": "2025",
+          "index": 7
+        }
+      ]
+    },
+    {
+      "type": "reciprocal-mismatch",
+      "teamA": "BOX ELDER",
+      "teamB": "CLEARFIELD",
+      "date": "10/9/2025",
+      "season": "2025",
+      "sideA": [],
+      "sideB": [
+        {
+          "team": "CLEARFIELD",
+          "opponent": "BOX ELDER",
+          "date": "10/9/2025",
+          "teamScore": 7,
+          "opponentScore": 24,
+          "result": "L",
+          "season": "2025",
+          "index": 8
+        }
+      ]
     },
     {
       "type": "reciprocal-mismatch",
@@ -1666,7 +1826,7 @@
       "team": "GUNNISON VALLEY",
       "file": "gunnison-valley.json",
       "seasons": 37,
-      "totalGames": 359
+      "totalGames": 360
     },
     {
       "team": "HERRIMAN",
@@ -1708,7 +1868,7 @@
       "team": "JUAB",
       "file": "juab.json",
       "seasons": 72,
-      "totalGames": 729
+      "totalGames": 730
     },
     {
       "team": "JUAN DIEGO",
@@ -1792,13 +1952,13 @@
       "team": "MONTICELLO",
       "file": "monticello.json",
       "seasons": 74,
-      "totalGames": 732
+      "totalGames": 733
     },
     {
       "team": "MONUMENT VALLEY",
       "file": "monument-valley.json",
       "seasons": 37,
-      "totalGames": 295
+      "totalGames": 296
     },
     {
       "team": "MORGAN",
