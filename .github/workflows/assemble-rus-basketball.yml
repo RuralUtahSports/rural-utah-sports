@@ -1,0 +1,29 @@
+name: Assemble staged basketball frontend
+on:
+  push:
+    branches: [launch/native-basketball-dec10]
+    paths: ['.github/workflows/assemble-rus-basketball.yml']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: github.ref == 'refs/heads/launch/native-basketball-dec10'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: launch/native-basketball-dec10
+      - name: Verify and assemble exact public frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find basketball/frontend -name 'part-*.txt' | wc -l)" -eq 19
+          cat basketball/frontend/part-*.txt > basketball/index.html
+          echo '509f64a3aa21524362f4b5977d74468fab218cb9937b5f2b30fe718923cfdd95  basketball/index.html' | sha256sum -c -
+          if grep -q 'docs.google.com/spreadsheets' basketball/index.html; then exit 1; fi
+          git add basketball/index.html
+          git rm basketball/frontend/part-*.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Assemble verified native RUS basketball frontend'
+          git push origin HEAD:refs/heads/launch/native-basketball-dec10
