@@ -1,29 +1,30 @@
-name: Assemble staged basketball frontend
+name: Verify staged native basketball
 on:
   push:
     branches: [launch/native-basketball-dec10]
     paths: ['.github/workflows/assemble-rus-basketball.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  assemble:
-    if: github.ref == 'refs/heads/launch/native-basketball-dec10'
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: launch/native-basketball-dec10
-      - name: Verify and assemble exact public frontend
+      - name: Verify exact frontend and public read-only API
         shell: bash
         run: |
           set -euo pipefail
-          test "$(find basketball/frontend -name 'part-*.txt' | wc -l)" -eq 19
-          cat basketball/frontend/part-*.txt > basketball/index.html
           echo '509f64a3aa21524362f4b5977d74468fab218cb9937b5f2b30fe718923cfdd95  basketball/index.html' | sha256sum -c -
-          if grep -q 'docs.google.com/spreadsheets' basketball/index.html; then exit 1; fi
-          git add basketball/index.html
-          git rm basketball/frontend/part-*.txt
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Assemble verified native RUS basketball frontend'
-          git push origin HEAD:refs/heads/launch/native-basketball-dec10
+          node --input-type=module <<'NODE'
+          const url='https://script.google.com/macros/s/AKfycbwBmDnGai9SU4nDebBCao0PR9bkMsGwK_ieoTAiUKpkENkY7AR_GUmcSW_Js-IqTBVl/exec?api=scoreboard';
+          const response=await fetch(url,{headers:{Origin:'https://ruralutahsports.com'},redirect:'follow',signal:AbortSignal.timeout(45000)});
+          if(!response.ok) throw Error('Public API returned HTTP '+response.status);
+          if(!/^application\/json/i.test(response.headers.get('content-type')||'')) throw Error('API did not return JSON');
+          const cors=response.headers.get('access-control-allow-origin');
+          if(cors!=='*'&&cors!=='https://ruralutahsports.com') throw Error('Public API did not advertise required cross-origin access');
+          const data=await response.json();
+          if(data.mode!=='live'||data.rankDetails?.length!==146||!Array.isArray(data.games)||!data.ranks||!data.history||!Array.isArray(data.archive)) throw Error('Incomplete public data response');
+          const serialized=JSON.stringify(data);
+          if(/docs\.google\.com\/spreadsheets/.test(serialized)) throw Error('Unexpected spreadsheet link in public payload');
+          console.log('Public feed: live, '+data.rankDetails.length+' teams, '+data.games.length+' games; origin permitted.');
+          NODE
