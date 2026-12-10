@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
 
 test('unverified 2026 season record carousels are not mounted or fetched on homepage', async()=>{
   const script=fs.readFileSync(path.join(root,'home-season-record-alerts.js'),'utf8');
-  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const page=fs.readFileSync(path.join(root,'football.html'),'utf8');
   let requests=0;
   let mountAttempts=0;
   const document={
