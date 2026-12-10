@@ -8,7 +8,8 @@ const gameWeek=fs.readFileSync('game-week-live.js','utf8');
 
 assert.match(scoreboard,/day>=1&&day<=3/,'Scoreboard must roll Monday-Wednesday into the upcoming Thursday football week');
 assert.match(gameWeek,/get\('weekly-simulation\.json'/,'Game Week must verify its slate against the full weekly source');
-assert.match(gameWeek,/gamesForCurrentWeek\(weekly\?\.games\)/,'Game Week must select the current football week instead of trusting a stale compact payload');
+assert.match(gameWeek,/regular=weekly\?\.games\|\|\[\]/,'Game Week must retain the full weekly slate');
+assert.match(gameWeek,/currentGames=gamesForCurrentWeek\(\[\.\.\.regular,\.\.\.extra\.filter\(/,'Game Week must select the current football week from the full slate and playoff additions');
 const statLeaders=fs.readFileSync('stat-leaders.html','utf8');
 assert.match(statLeaders,/buildWeeks\(playerGames,allStats\.weeklySchedule/,'Stat Leaders must build current weeks from the schedule, not only games that already have stats');
 

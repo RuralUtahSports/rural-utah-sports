@@ -21,7 +21,7 @@ const loaderBytes=Buffer.byteLength(teamLoader,'utf8');
 const runtimeBytes=Buffer.byteLength(teamRuntime,'utf8');
 if(loaderBytes>700)fail(`team-enhancements.js parser wrapper is too large (${loaderBytes} bytes)`);
 if(runtimeBytes<=loaderBytes)fail('Team enhancement runtime was not actually split from the head loader');
-for(const token of ['team-enhancements-runtime.js?v=20260914-record-audit1','s.async=false','rusTeamEnhancementsRuntime']){
+for(const token of ['team-enhancements-runtime.js?v=20261106-playoff-team-schedule1','s.async=false','rusTeamEnhancementsRuntime']){
   if(!teamLoader.includes(token))fail(`Team enhancement wrapper is missing ${token}`);
 }
 for(const token of ['function install()','window.render=function','loadCurrentSeason','loadRosterStats','loadOverviewCleanup','Rivalry Hub']){

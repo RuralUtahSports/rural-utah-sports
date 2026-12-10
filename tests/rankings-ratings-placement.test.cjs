@@ -78,7 +78,7 @@ test("Team wrapper installs fetched content before awaiting scripts in document 
    return {documentElement:{lang:"en"},head:{innerHTML:"fetched head"},body:{innerHTML:"fetched body"}};
   }
  }
- const context={document,DOMParser,console,fetch:async url=>{
+ const context={document,DOMParser,console,URLSearchParams,location:{search:'?team=SOUTH+SUMMIT'},fetch:async url=>{
   assert.match(url,/^team-page-content\.html\?v=/);
   return {ok:true,text:async()=>file("team-page-content.html")};
  }};

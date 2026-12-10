@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-if((location.pathname.split('/').pop()||'index.html').toLowerCase()!=='index.html')return;
+if((location.pathname.split('/').pop()||'index.html').toLowerCase().replace(/^football\.html$/,'index.html')!=='index.html')return;
 const FAV='rus-favorite-teams-v1',RECENT='rus-recent-pages-v1',RANKCUR='rus-rankings-current-v1',RANKPREV='rus-rankings-previous-v1';
 const norm=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' '),num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));

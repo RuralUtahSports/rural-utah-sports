@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
 
 test('unverified 2026 season record carousels are not mounted or fetched on homepage', async()=>{
   const script=fs.readFileSync(path.join(root,'home-season-record-alerts.js'),'utf8');
-  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const page=fs.readFileSync(path.join(root,'football.html'),'utf8');
   let requests=0;
   let mountAttempts=0;
   const document={
@@ -27,6 +27,8 @@ test('unverified 2026 season record carousels are not mounted or fetched on home
   assert.equal(mountAttempts,0);
   assert.match(script,/const SHOW_2026_SEASON_RECORDS=false;/);
   assert.match(page,/home-season-record-alerts\.js\?v=20261026-hide-until-verified-v1/);
-  assert.match(page,/2026 RUS Playoff Pick/);
+  // The completed postseason promotion lives in its permanent archive.
+  const picks=fs.readFileSync(path.join(root,'playoff-pickem.html'),'utf8');
+  assert.match(picks,/2026 RUS Playoff Pick/);
   assert.match(page,/home-record-alerts\.js/);
 });

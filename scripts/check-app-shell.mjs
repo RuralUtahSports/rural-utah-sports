@@ -88,12 +88,22 @@ if (!mobile.includes("if(document.querySelector('nav .rus-nav'))install();")) {
 // Treat the homepage's navigation version as canonical. The cache key is
 // intentionally bumped with nav changes, so a hard-coded historical version
 // would flag correctly updated pages and miss future drift.
-const indexVersions = [...fs.readFileSync('index.html', 'utf8').matchAll(/nav-menu\.js\?v=([\w-]+)/gi)].map(match => match[1]);
+const indexVersions = [...fs.readFileSync('football.html', 'utf8').matchAll(/nav-menu\.js\?v=([\w-]+)/gi)].map(match => match[1]);
 const navVersion = indexVersions[0] || '';
-if (!/^\d{8}-[a-z0-9-]+$/.test(navVersion)) fail('index.html has no valid canonical nav-menu version.');
+if (!/^\d{8}-[a-z0-9-]+$/.test(navVersion)) fail('football.html has no valid canonical nav-menu version.');
 for (const file of fs.readdirSync('.').filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(file, 'utf8');
   const versions = [...html.matchAll(/nav-menu\.js\?v=([\w-]+)/gi)].map(match => match[1]);
+  // The multisport landing page intentionally has no football-only shell.
+  // Its two destinations and isolation are checked separately.
+  if (file === 'index.html') {
+    if (versions.length || /class=["'][^"']*\bnav-content\b/.test(html)) fail('Sport selector mixes with the football shell.');
+    if (!/<a\b[^>]*href=["']football\.html["']/i.test(html) || !fs.existsSync('football.html')) fail('Sport selector is missing its football destination.');
+    if (!/<a\b[^>]*href=["']https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec["']/i.test(html)) fail('Sport selector is missing its public basketball deployment.');
+    if (!html.includes('Girls Basketball') || !html.includes('Coming Soon')) fail('Sport selector must retain the girls basketball coming-soon notice.');
+    if (/docs\.google\.com\/spreadsheets/i.test(html)) fail('Sport selector exposes a spreadsheet link.');
+    continue;
+  }
   // The audit and private award editors intentionally have a self-contained
   // navigation bar, not the shared .nav-content shell. Require an explicit
   // semantic navigation marker and working local destinations for that mode.

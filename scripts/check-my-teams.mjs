@@ -4,7 +4,7 @@ const required=['my-teams.html','my-teams-dashboard-v4.js','teams-data.json','st
 for(const file of required) if(!fs.existsSync(file)) throw new Error(`Missing My Teams dependency: ${file}`);
 
 const html=fs.readFileSync('my-teams.html','utf8');
-for(const token of ['my-teams-dashboard-v4.js?v=20260818-mt4','data-rus-my-teams-dashboard','without needing a full-season schedule']){
+for(const token of ['my-teams-dashboard-v4.js?v=20261106-playoff-favorites1','data-rus-my-teams-dashboard','without needing a full-season schedule']){
   if(!html.includes(token)) throw new Error(`My Teams page is missing ${token}`);
 }
 
