@@ -340,7 +340,17 @@ function trend(e,names){
  let s=q('select',e),svg=q('svg',e);function show(i){s.selectedIndex=i;q('path:last-of-type',svg).setAttribute('d','M'+x(i)+' 9v147');q('strong',e).innerHTML=names.map((n,j)=>'<span style="color:'+colors[j]+'">'+esc(n)+' '+at(n,days[i])+'</span>').join(' · ')}
  s.onchange=()=>show(s.selectedIndex);svg.onpointermove=svg.onpointerdown=a=>show(Math.max(0,Math.min(days.length-1,Math.round(((a.clientX-svg.getBoundingClientRect().left)/svg.clientWidth*500-25)/450*(days.length-1)))));show(days.length-1)
 }
-function table(gs,n,p=false){return '<div class="jp-table-wrap"></div>'}
+function table(gs,n,p=false){
+ const columns=['Date','Opponent','Site',p?'Projected score':'Result','Rank at game','Current rank','Game Center'];
+ const rows=gs.map(g=>{
+  const opponent=opp(g,n),final=g[3]!=null&&g[4]!=null;
+  const status=!p&&final?(won(g,n)?'win':'loss'):'pending';
+  const display=p?score(g,n,true):final?result(g,n):'Scheduled';
+  return '<tr><td>'+date(g[0])+'</td><td class="jp-opponent-cell">'+link(opponent,'jp-opponent')+'</td><td>'+site(g,n)+'</td><td class="jp-result jp-result-'+status+'">'+display+'</td><td>'+at(opponent,g[0])+'</td><td>'+rank(opponent)+'</td><td><a href="'+game(g)+'">Game Center</a></td></tr>';
+ });
+ const body=rows.join('')||'<tr><td colspan="7">No games listed.</td></tr>';
+ return '<div class="jp-table-wrap"><table class="jp-table"><thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
 function profile(n){
  const t=T[n],e=q('#team-'+t.slug),gs=by[n]||[],done=gs.filter(g=>g[3]!=null),future=gs.filter(g=>g[3]==null),next=future.find(g=>g[0]>=today),panel=i=>q('.jp-panel-'+i,e),replace=(i,rows)=>{let a=q('.jp-table-wrap',panel(i));if(a)a.outerHTML=table(rows,n);else panel(i).insertAdjacentHTML('beforeend',table(rows,n))};
  nums(panel(0),[record(t),rank(n),'#'+t.cr,t.rating.toFixed(3)]);
@@ -375,11 +385,25 @@ function forecast(){
  set('.rus-pred-head p','Spread and over/under projections · '+stamp);
  set('#gameCenter .gc-note',games.length+' matchups · Open any game from a schedule or the scoreboard.');set('#gameCenter h2',date(today)+' matchups');fill('#gameCenter .gc-index-grid',games.filter(g=>g[0]===today).map(g=>'<a class="gc-index-item" href="'+game(g)+'">'+esc(g[1])+' vs. '+esc(g[2])+' →</a>').join('')||'No listed games today.')
 }
+let snapshotGames;
+function snapshotSchedule(id){
+ const e=document.getElementById(id),n=e?.querySelector('.jp-hero h1')?.textContent.trim();
+ if(!T[n])return;
+ snapshotGames??=JSON.parse(document.getElementById('sb-data').textContent).games;
+ const rows=snapshotGames.filter(g=>g[1]===n||g[2]===n);
+ rows.forEach(g=>{g.id=ids[key(g)]});
+ const completed=rows.filter(g=>g[3]!=null&&g[4]!=null);
+ for(const [i,list] of [[0,completed.slice(-5).reverse()],[1,rows],[4,completed.filter(g=>won(g,n))]]){
+  const wrap=q('.jp-panel-'+i+' .jp-table-wrap',e);
+  if(wrap)wrap.outerHTML=table(list,n);
+ }
+}
 function route(){
- let id=location.hash.slice(1);if(!games.length)return;
+ let id=location.hash.slice(1);if(!games.length){if(id.startsWith('team-'))snapshotSchedule(id);return}
  if(id.startsWith('game-')){let g=lookup[id.slice(5)];if(g){center(g);if(!match.matches(":target")){location.hash="match";location.hash=id}}}
  if(id.startsWith('team-')){let n=Object.keys(T).find(n=>'team-'+T[n].slug===id);if(n)profile(n)}
 }
+route();
 window.addEventListener('hashchange',()=>{route();if(location.hash.startsWith('#game-'))window.scrollTo(0,0)});
 function preview(){if(last)all('.rr-home-preview').forEach(e=>{if(q('a[href^="#team-"]',e))e.innerHTML=Object.keys(T).sort((a,b)=>T[a].rank-T[b].rank).slice(0,5).map(n=>'<a href="#team-'+T[n].slug+'"><b>'+rank(n)+'</b>'+esc(n)+'<small>'+T[n].rating.toFixed(3)+'</small></a>').join('')})}
 let oldRender=renderBasket;window.renderBasket=()=>{oldRender();preview()};
