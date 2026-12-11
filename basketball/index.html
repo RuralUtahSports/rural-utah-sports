@@ -357,10 +357,14 @@ function profile(n){
  let block='<div class="jp-next">'+(next?'<div><small>'+date(next[0])+' · '+site(next,n)+'</small><b>'+link(n)+' vs. '+link(opp(next,n))+'</b><a href="'+game(next)+'">Game Center →</a></div><strong>'+score(next,n,true)+'</strong>':'No upcoming games listed')+'</div>';
  if(q('.jp-next',e))q('.jp-next',e).outerHTML=block;else all('h3',panel(0))[1]?.insertAdjacentHTML('afterend',block);
  replace(0,done.slice(-5).reverse());replace(1,gs);set('p',done.length+' completed · '+future.length+' other listed games.',panel(1));
- let months=Object.entries(group(future,g=>month(g[0]))),prev=q('select',panel(2))?.value;
- panel(2).innerHTML='<h3>Upcoming projections</h3><p>Scores are team–opponent. Projections may change.</p><select aria-label="Projection month">'+months.map(([m])=>'<option>'+m+'</option>').join('')+'</select><div></div>';let sel=q('select',panel(2));if(months.some(([m])=>m===prev))sel.value=prev;sel.onchange=()=>fill('div',table(months[sel.selectedIndex]?.[1]||[],n,true),panel(2));sel.onchange();
+ renderProjections(panel,n,future,"");
  nums(panel(3),[rank(n),t.change==null?dash:(t.change>0?'+':'')+t.change,'#'+t.cr,at(n,'2026-11-17')]);all('.jp-rank-reading,.jp-rank-hint',e).forEach(a=>a.remove());if(q('svg.jp-chart',e))q('svg.jp-chart',e).outerHTML='<div class="ranklive"></div>';trend(q('.ranklive',e),[n]);
  nums(panel(4),[t.gp,t.gp?(100*t.w/t.gp).toFixed(1)+'%':dash,t.pf,t.pa,avg(t.pf,t),avg(t.pa,t),avg(t.pf-t.pa,t),t.pf-t.pa]);replace(4,done.filter(g=>won(g,n)));set('.jp-footer','BOYS HS Basketball · '+stamp,e)
+}
+function renderProjections(panel,n,future,note){
+ let months=Object.entries(group(future,g=>month(g[0]))),prev=q('select',panel(2))?.value;
+ panel(2).innerHTML='<h3>Upcoming projections</h3><p>Scores are team–opponent. Projections may change.</p>'+note+'<select aria-label="Projection month">'+months.map(([m])=>'<option>'+m+'</option>').join('')+'</select><div></div>';let sel=q('select',panel(2));if(months.some(([m])=>m===prev))sel.value=prev;sel.onchange=()=>fill('div',table(months[sel.selectedIndex]?.[1]||[],n,true),panel(2));sel.onchange();
+
 }
 function center(g){
  const [d,a,b,ap,bp,p]=g,ns=[a,b],past=n=>(by[n]||[]).filter(k=>k[0]<d&&k[3]!=null).reverse(),common=[...new Set(past(a).map(k=>opp(k,a)))].filter(o=>past(b).some(k=>opp(k,b)===o)),card=(h,v)=>'<article class="gc-card"><h2>'+h+'</h2>'+v+'</article>',stats=[['Record',record],['State rank',t=>'#'+t.rank],['RUS rating',t=>t.rating.toFixed(3)],['Points / game',t=>avg(t.pf,t)],['Allowed / game',t=>avg(t.pa,t)],['Avg. margin',t=>avg(t.pf-t.pa,t)],['Rank on game date',(_,n)=>at(n,d)]];
@@ -378,28 +382,42 @@ function standings(){
  });rows.sort((a,b)=>b.p-a.p||b.o-a.o||a.r-b.r).forEach((r,i)=>{r.cells[0].textContent=r.p<0?dash:rows.findIndex(z=>z.p===r.p)+1;r.parentElement.append(r)});if(!ind)set('.rs-region-head small',rows.length+' TEAMS · '+count/2+' COUNTED REGION GAMES',e)
  })
 }
-function forecast(){
- let opened=new Set(all('#forecast details[open]').map(e=>e.dataset.day)),initial=!q('#forecast details');
- const fold=(c,d,name,gs,v)=>'<details class="rus-pred-'+c+'" data-day="'+d+'" '+(opened.has(d)||initial&&(d===today||d===today.slice(0,7))?'open':'')+'><summary>'+name+' <span>'+gs.length+' games</span></summary>'+v+'</details>';
- fill('#forecast',Object.entries(group(games.filter(g=>g[3]==null),g=>g[0].slice(0,7))).map(([m,gs])=>fold('month',m,month(gs[0][0]),gs,Object.entries(group(gs,g=>g[0])).map(([d,ls])=>fold('day',d,date(d),ls,'<div class="rus-pred-games">'+ls.map(g=>'<article class="rus-pred-card">'+link(g[1],'rus-pred-team')+link(g[2],'rus-pred-team')+'<div class="rus-pred-metrics"><div><small>RUS SPREAD</small><b>'+spread(g)+'</b></div><div><small>OVER/UNDER</small><b>'+tot(g)+'</b></div></div><a class="rus-pred-link" href="'+game(g)+'">Open Game Center →</a></article>').join('')+'</div>')).join(''))).join(''));
+function forecast(gamesList=games,day=today,saved=''){
+ const pending=gamesList.filter(g=>g[3]==null);
+ const first=pending.find(g=>g[0]>=day)?.[0]||pending.at(-1)?.[0]||day;
+ let opened=new Set(all('#forecast details[open]').map(e=>e.dataset.day)),initial=!q('#forecast details')||!!q('#forecast .saved-notice');
+ const fold=(c,d,name,gs,v)=>'<details class="rus-pred-'+c+'" data-day="'+d+'" '+(opened.has(d)||initial&&(d===first||d===first.slice(0,7))?'open':'')+'><summary>'+name+' <span>'+gs.length+' games</span></summary>'+v+'</details>';
+ fill('#forecast',Object.entries(group(pending,g=>g[0].slice(0,7))).map(([m,gs])=>fold('month',m,month(gs[0][0]),gs,Object.entries(group(gs,g=>g[0])).map(([d,ls])=>fold('day',d,date(d),ls,'<div class="rus-pred-games">'+ls.map(g=>'<article class="rus-pred-card">'+link(g[1],'rus-pred-team')+link(g[2],'rus-pred-team')+'<div class="rus-pred-metrics"><div><small>RUS SPREAD</small><b>'+spread(g)+'</b></div><div><small>OVER/UNDER</small><b>'+tot(g)+'</b></div></div><a class="rus-pred-link" href="'+game(g)+'">Open Game Center →</a></article>').join('')+'</div>')).join(''))).join(''));
+ if(!pending.length)fill('#forecast','<p>No pending games are listed.</p>');
+ if(saved){q('#forecast').insertAdjacentHTML('afterbegin','<p class="saved-notice" role="status">Saved projections from '+esc(saved)+'. Waiting for live scores and rankings.</p>');return}
  set('.rus-pred-head p','Spread and over/under projections · '+stamp);
  set('#gameCenter .gc-note',games.length+' matchups · Open any game from a schedule or the scoreboard.');set('#gameCenter h2',date(today)+' matchups');fill('#gameCenter .gc-index-grid',games.filter(g=>g[0]===today).map(g=>'<a class="gc-index-item" href="'+game(g)+'">'+esc(g[1])+' vs. '+esc(g[2])+' →</a>').join('')||'No listed games today.')
 }
 let snapshotGames;
 function snapshotSchedule(id){
- const e=document.getElementById(id),n=e?.querySelector('.jp-hero h1')?.textContent.trim();
+ const e=document.getElementById(id),n=Object.keys(T).find(k=>'team-'+T[k].slug===id);
  if(!T[n])return;
- snapshotGames??=JSON.parse(document.getElementById('sb-data').textContent).games;
+ snapshotGames??=savedData().games;
  const rows=snapshotGames.filter(g=>g[1]===n||g[2]===n);
  rows.forEach(g=>{g.id=ids[key(g)]});
+ renderProjections(i=>q('.jp-panel-'+i,e),n,rows.filter(g=>g[3]==null),'<p role="status">Saved projections from '+esc(savedData().updated)+'. Waiting for live scores and rankings.</p>');
  const completed=rows.filter(g=>g[3]!=null&&g[4]!=null);
  for(const [i,list] of [[0,completed.slice(-5).reverse()],[1,rows],[4,completed.filter(g=>won(g,n))]]){
   const wrap=q('.jp-panel-'+i+' .jp-table-wrap',e);
   if(wrap)wrap.outerHTML=table(list,n);
  }
 }
+let cachedSnapshot;
+function savedData(){return cachedSnapshot??=JSON.parse(document.getElementById('sb-data').textContent)}
 function route(){
- let id=location.hash.slice(1);if(!games.length){if(id.startsWith('team-'))snapshotSchedule(id);return}
+ let id=location.hash.slice(1);if(!games.length){
+ if(id==='boysPredictions'&&!q('#forecast details')){
+  const data=savedData(),day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Denver'}).format(new Date());
+  const pending=data.games.filter(g=>g[3]==null&&g[0]>=day);
+  pending.forEach(g=>{g.id=ids[key(g)]});
+  forecast(pending,day,data.updated);
+ }
+ if(id.startsWith('team-'))snapshotSchedule(id);return}
  if(id.startsWith('game-')){let g=lookup[id.slice(5)];if(g){center(g);if(!match.matches(":target")){location.hash="match";location.hash=id}}}
  if(id.startsWith('team-')){let n=Object.keys(T).find(n=>'team-'+T[n].slug===id);if(n)profile(n)}
 }
