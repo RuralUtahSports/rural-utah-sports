@@ -1,0 +1,11 @@
+// Staging-only reference, not production-deployed. Integrate in an isolated copy first.
+// Expected existing variables: source, sim, and readSports_.
+function getScoreboardData(){
+ const cache=CacheService.getScriptCache(),lock=LockService.getScriptLock(),HOT='rus5',GOOD='rus5-last-good-v1';let stage='cache';
+ function read(k){try{const v=cache.get(k);return v?JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(v),'application/x-gzip')).getDataAsString('UTF-8')):null}catch(_){return null}}
+ function valid(x){return x&&x.mode==='live'&&typeof x.updated==='string'&&Array.isArray(x.rankDetails)&&x.rankDetails.length===146&&Object.keys(x.ranks||{}).length===146&&Object.keys(x.history||{}).length===146&&Array.isArray(x.games)&&x.games.length>0&&Array.isArray(x.archive)&&x.archive.length>0}
+ function report(at,err){const msg=String(err&&err.message||err).replace(/https?:[^\s]+/g,'[url]').replace(/[^\s]+@[^\s]+/g,'[email]').replace(/[\w-]{25,}/g,'[redacted]').slice(0,350);console.error(JSON.stringify({event:'basketball-feed',stage:at,error:msg}))}
+ function old(){const e=read(GOOD),age=e?Date.now()-e.savedAt:Infinity;if(!Number.isFinite(age)||age<0||age>900000||!valid(e.payload))return null;const x=e.payload;return Object.assign({},x,{stale:true,staleAgeSeconds:Math.floor(age/1000),snapshotUpdated:x.updated,updated:x.updated+' (cached; live refresh delayed)'})}
+ function write(k,payload,seconds){try{const v=Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(payload),'application/json')).getBytes());if(v.length<99000)cache.put(k,v,seconds);else report('cache-size-'+k,Error('Compressed payload exceeds cache budget: '+v.length))}catch(err){report('cache-write-'+k,err)}}
+ try{let x=read(HOT);if(valid(x))return x;stage='lock';lock.waitLock(old()?1500:7000);x=read(HOT);if(valid(x))return x;stage='sheets';x=readSports_();stage='validate';const raw=JSON.stringify(x);if(!valid(x)||raw.includes(source)||raw.includes(sim)||/https?:|@|<|>/.test(raw))throw Error('Invalid response');write(GOOD,{savedAt:Date.now(),payload:x},900);write(HOT,x,35);return x}catch(err){report(stage,err);const x=old();if(x)return x;throw Error('Basketball data temporarily unavailable.')}finally{if(lock.hasLock())lock.releaseLock()}
+}
