@@ -72,7 +72,10 @@ export function reconcile(day,official,feed,ledger) {
  const sameRegionUnknown=[];
  for(const g of mapping.values()){
   const k=[g[0],...[g[1],g[2]].sort()].join("|");
-  if(g[7]===true&&ledger.games[k]?.regionGame!==true)sameRegionUnknown.push({key:k,reason:"unproven production league flag"});
+  const r1=ledger.teamRegions?.[g[1]],r2=ledger.teamRegions?.[g[2]];
+  if(ledger.games[k]?.regionGame===true&&r1&&r2&&(r1!==r2||r1==="independent"))sameRegionUnknown.push({key:k,reason:"ledger classification fails verified region cross-check"});
+  else if(typeof ledger.games[k]?.regionGame!=="boolean"&&g[3]!==null&&g[4]!==null&&r1&&r1===r2&&r1!=="independent")sameRegionUnknown.push({key:k,reason:"completed same-region game has no verified league classification; inspect exact varsity contest and event before amending ledger"});
+  else if(g[7]===true&&ledger.games[k]?.regionGame!==true)sameRegionUnknown.push({key:k,reason:"unproven production league flag"});
  }
  const status=missing.length||diff.length||collisions.length||official.rejected.length||productionOnly.length||sameRegionUnknown.length?"REVIEW":"MATCHED";
  return {date:day,status,officialRows:official.rows.length,productionRows:mapping.size,matched:matched.length,missing,differences:diff,duplicatesOrNonVarsity:collisions,sourceRejected:official.rejected,productionOnly,unprovenLeagueFlags:sameRegionUnknown};
@@ -86,6 +89,8 @@ function selfTest(){
  const d="2026-12-14", a=parseUhsaa(tr("Orem","West","60","55"),d);assert.equal(a.rows.length,1);assert.equal(a.rows[0].away,"Orem");assert.equal(a.rows[0].as,60);
  const live={mode:"live",rankDetails:[["OREM"],["WEST"],...Array.from({length:128},(_,i)=>["TEST"+i])],games:[[d,"OREM","WEST",60,55],...Array.from({length:999},()=>["2026-12-01","P","Q",50,60])]},rg={schema:1,season:"2026-27",games:{}};
  assert.equal(reconcile(d,a,live,rg).status,"MATCHED");
+ const unknown=reconcile(d,a,live,{...rg,teamRegions:{OREM:"7",WEST:"7"}});
+ assert.equal(unknown.unprovenLeagueFlags.length,1);
  const revoked=reconcile(d,a,{...live,games:live.games.map((g,i)=>i===0?[d,"OREM","WEST",null,null]:g)},rg);
  assert.equal(revoked.differences.length,1);assert.equal(revoked.status,"REVIEW");
  const dup=parseUhsaa(tr("Orem","West","","")+tr("West","Orem","",""),d);
@@ -93,7 +98,7 @@ function selfTest(){
  assert.throws(()=>parseUhsaa(tr("Non Varsity Opponent","West","",""),d),/safety gate/);
  assert.throws(()=>parseUhsaa("Access denied",d),/Unexpected/);
  assert.throws(()=>reconcile(d,a,{mode:"snapshot"},rg),/production live feed/);
- console.log("6 deterministic scoreboard safeguards passed.");
+ console.log("7 deterministic scoreboard safeguards passed.");
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??"/x").href) {
  if(process.argv.includes("--self-test"))selfTest();
