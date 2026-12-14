@@ -4,17 +4,22 @@ on:
     branches: [basketball-stats-pilot]
     paths:
       - 'scripts/import_maxpreps_basketball_pilot.mjs'
-      - '.github/workflows/basketball-stats-pilot.yml'
+      - 'scripts/basketball-pilot-refresh.txt'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: rus-basketball-pilot
+  cancel-in-progress: false
 jobs:
   pilot:
     if: github.ref == 'refs/heads/basketball-stats-pilot'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
