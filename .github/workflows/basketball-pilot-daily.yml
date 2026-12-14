@@ -1,0 +1,39 @@
+name: RUS daily player stats
+on:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: America/Denver
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: rus-basketball-pilot
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.RUS_STATS_PROVIDER != '' && vars.RUS_STATS_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9da38cce72cb80a617fee1763427e02d36ea9378
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: collect
+        run: node scripts/import_maxpreps_basketball_pilot.mjs
+      - uses: google-github-actions/auth@v3
+        id: auth
+        if: success() || failure()
+        with:
+          workload_identity_provider: ${{ vars.RUS_STATS_PROVIDER }}
+          service_account: ${{ vars.RUS_STATS_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
+      - if: (success() || failure()) && steps.auth.outcome == 'success'
+        env:
+          SHEETS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          IMPORT_STATUS: ${{ steps.collect.outcome }}
+        run: node scripts/basketball_pilot_writer.mjs
