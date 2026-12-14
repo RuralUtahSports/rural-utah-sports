@@ -14,10 +14,10 @@ const sch=await get(new URL('../schedule/',source.url));
 const games=hrefs(sch.html).filter(x=>/contestid|\/games\/|\/games?\b|boxscore|\/matchup/i.test(x));
 const rosterLinks=hrefs(roster.html).filter(x=>x.includes('careerid='));
 const out={sample:sch.html.match(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*?Box Score[\s\S]*?<\/tr>/i)?.[0]?.match(/href="[^"]+"/g),games,rosterLinks,roster:tables(roster.html).map(t=>t.slice(0,3)),schedule:tables(sch.html).map(t=>t.slice(0,3))};
-for(const [key,link] of [['game',games[0]],['player',rosterLinks[0]]]){
+for(const [key,link] of [['game',games.find(x=>x.includes('/'+tables(sch.html)[0][1][0].split(' ')[0].split('/').map(x=>x.padStart(2,'0')).join('-')+'-2026/'))||games[1]],['player',rosterLinks[0]]]){
  if(!link)continue;
  try{const u=new URL(link,source.url);if(u.origin!=='https://www.maxpreps.com')continue;
- const h=(await get(u)).html;out[key]={keys:Object.keys(pageProps(h)||{}),links:hrefs(h).filter(x=>/stats|log|boxscore/i.test(x)).slice(-10),tables:tables(h).map(t=>t.slice(0,3)),headings:[...h.matchAll(/<h[1-6][^>]*>(.*?)<\/h/gs)].map(m=>clean(m[1])).slice(-30)}}catch{}
+ const h=(await get(u)).html;out[key]={keys:Object.keys(pageProps(h)||{}),tabs:pageProps(h)?.contestTabs,links:hrefs(h).filter(x=>/stats|log|boxscore/i.test(x)).slice(-10),tables:tables(h).map(t=>t.slice(0,3)),headings:[...h.matchAll(/<h[1-6][^>]*>(.*?)<\/h/gs)].map(m=>clean(m[1])).slice(-30)}}catch{}
 }
 await fs.writeFile('pilot-output/'+name+'-links.json',JSON.stringify(out));
 report.push({team,status:totals.length&&shooting.length?'tables_found_unverified':'incomplete',tables:parsed.length,totals:totals.length,shooting:shooting.length});}catch(e){report.push({team,status:'error',error:String(e.message)});}}
