@@ -11,13 +11,13 @@ const report=[];
 for(const [team,url] of teams){try{const source=await get(url);const p=pageProps(source.html),c=p?.teamContext?.data;if(!c||c.stateCode!=='UT'||norm(c.schoolName)!==norm(team)||!['basketball','boysbasketball'].includes(norm(c.sport))||c.year!=='26-27')throw Error('School/sport/season verification failed: '+JSON.stringify(c&&{school:c.schoolName,sport:c.sport,year:c.year,state:c.stateCode}));const link=p.sharedStatsLinks?.find(x=>x.displayText==='Print')?.canonicalUrl;if(!link)throw Error('Print link not found');const printUrl=new URL(link,source.url);if(printUrl.hostname!=='www.maxpreps.com'||printUrl.protocol!=='https:')throw Error('Unexpected print host');const printed=await get(printUrl.href);if(new URL(printed.url).hostname!=='www.maxpreps.com')throw Error('Unexpected redirect');const parsed=tables(printed.html);const totals=parsed.filter(t=>t.some(r=>r.includes('GP')&&r.includes('Pts')&&r.includes('Reb')));const shooting=parsed.filter(t=>t.some(r=>r.some(x=>/^(FGM|FGA|3PM|3PA|FTM|FTA)$/i.test(x))));const name=norm(team);await fs.writeFile('pilot-output/'+name+'.json',JSON.stringify({team,source:source.url,print:printed.url,retrieved:new Date().toISOString(),updated:p.playerStatLeadersData?.lastUpdated?.timeStamp??null,tables:parsed},null,2));for(let i=0;i<parsed.length;i++)await fs.writeFile('pilot-output/'+name+'-'+i+'.csv',parsed[i].map(r=>r.map(csv).join(',')).join('\n'));const hrefs=h=>[...new Set([...h.matchAll(/href="([^"]+)"/gi)].map(m=>m[1].replaceAll('&amp;','&')))];
 const roster=await get(new URL('../roster/',source.url));
 const sch=await get(new URL('../schedule/',source.url));
-const games=hrefs(sch.html).filter(x=>/gameid=/i.test(x));
+const games=hrefs(sch.html).filter(x=>/contestid|\/games\/|\/games?\b|boxscore|\/matchup/i.test(x));
 const rosterLinks=hrefs(roster.html).filter(x=>x.includes('careerid='));
-const out={games,rosterLinks,roster:tables(roster.html).map(t=>t.slice(0,3)),schedule:tables(sch.html).map(t=>t.slice(0,3))};
+const out={sample:sch.html.match(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*?Box Score[\s\S]*?<\/tr>/i)?.[0]?.match(/href="[^"]+"/g),games,rosterLinks,roster:tables(roster.html).map(t=>t.slice(0,3)),schedule:tables(sch.html).map(t=>t.slice(0,3))};
 for(const [key,link] of [['game',games[0]],['player',rosterLinks[0]]]){
  if(!link)continue;
  try{const u=new URL(link,source.url);if(u.origin!=='https://www.maxpreps.com')continue;
- const h=(await get(u)).html;out[key]={keys:Object.keys(pageProps(h)||{}),links:hrefs(h).filter(x=>/stats|log|boxscore/i.test(x)).slice(-10),tables:tables(h).map(t=>t.slice(0,2))}}catch{}
+ const h=(await get(u)).html;out[key]={keys:Object.keys(pageProps(h)||{}),links:hrefs(h).filter(x=>/stats|log|boxscore/i.test(x)).slice(-10),tables:tables(h).map(t=>t.slice(0,3)),headings:[...h.matchAll(/<h[1-6][^>]*>(.*?)<\/h/gs)].map(m=>clean(m[1])).slice(-30)}}catch{}
 }
 await fs.writeFile('pilot-output/'+name+'-links.json',JSON.stringify(out));
 report.push({team,status:totals.length&&shooting.length?'tables_found_unverified':'incomplete',tables:parsed.length,totals:totals.length,shooting:shooting.length});}catch(e){report.push({team,status:'error',error:String(e.message)});}}
