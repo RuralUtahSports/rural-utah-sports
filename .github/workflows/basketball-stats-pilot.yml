@@ -1,0 +1,27 @@
+name: Basketball Stats Pilot
+on:
+  push:
+    branches: [basketball-stats-pilot]
+    paths:
+      - 'scripts/import_maxpreps_basketball_pilot.mjs'
+      - '.github/workflows/basketball-stats-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/basketball-stats-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/import_maxpreps_basketball_pilot.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basketball-stats-pilot
+          path: pilot-output/
+          retention-days: 7
