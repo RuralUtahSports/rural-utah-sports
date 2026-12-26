@@ -1,0 +1,21 @@
+name: Boys basketball V5 checks
+on:
+  pull_request:
+    paths: ['basketball/**', 'scripts/test-boys-v5.py', '.github/workflows/boys-v5-check.yml']
+permissions:
+  contents: read
+jobs:
+  rankings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            basketball
+            scripts/test-boys-v5.py
+          sparse-checkout-cone-mode: false
+      - run: pip install playwright==1.55.0
+      - run: python -m playwright install chromium
+      - run: python scripts/test-boys-v5.py
