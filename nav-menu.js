@@ -61,81 +61,157 @@
     if (document.readyState !== "loading") queue();
     else document.addEventListener("DOMContentLoaded", queue, { once: true });
   }
+  // Mobile builds its More sheet from these same links.
   const groups = {
-    teams: [
-      ["Football Teams", "teams.html"],
-    ],
-    history: [
-      ["Season Recaps", "season-recap.html"],
-      ["Championships", "championships.html"],
-      ["Season Explorer", "season.html"],
-      ["Past Season Rankings", "historical-rankings.html"],
-      ["All-Time Team Stats", "programs.html"],
-      ["Coaches", "coaches.html"],
-      ["Active Streaks", "streaks.html"],
-      ["Milestone Watch", "milestones.html"],
-      ["Rivalry Hub", "rivalry.html"],
-      ["Dynasty Explorer", "dynasty.html"],
-      ["History Lab", "history-lab.html"],
-      ["Football Greatest Seasons", "greatest-seasons.html"],
-      ["Records", "records.html"],
-    ],
-    rankings: [
-      ["Editorial Rankings", "rankings.html"],
-      ["Team Ratings", "rankings.html#team-ratings"],
-      ["Power Ratings & Spreads", "power-ratings.html"],
-      ["Madden Ratings", "madden-ratings.html"],
-    ],
-    analytics: [
-      ["ELO", "elo.html"],
-      ["UHSAA RPI", "rpi.html"],
-      ["Playoff Picture", "playoff-picture.html"],
-      ["Upset Tracker", "upsets.html"],
-      ["Scorigami", "scorigami.html"],
-      ["Fantasy Football", "fantasy-football.html"],
-      ["Out of State", "out-of-state.html"],
-      ["Team Comparison", "compare.html"],
-      ["Player Comparison", "player-compare.html"],
-      ["Football Map", "map.html"],
-    ],
-    scoreboard: [
-      ["Football Scoreboard", "scoreboard.html"],
-    ],
-    stats: [
-      ["Stat Leaders", "stat-leaders-hub.html"],
-      ["Weekly Awards", "weekly-awards.html"],
-      ["Team Stats", "team-stats.html"],
-      ["MVP Race", "mvp-race.html"],
-      ["All-Utah Team", "all-utah.html"],
-      ["All-State & Region Watch", "all-state-watch.html"],
-      ["Past Award Winners", "awards-2025.html"],
-    ],
-    simulators: [
-      ["Game Center · Interactive Matchups", "game-center.html"],
-      ["2026 Playoff Pick’em", "playoff-pickem.html"],
-      ["Weekly Pick'em", "simulators.html?tab=weekly"],
-      ["Simulators Hub", "simulators.html"],
-      ["RUS Power Ratings", "power-ratings.html"],
-      ["RUS Madden Ratings", "madden-ratings.html"],
-      ["Create Classification", "classification-builder.html"],
-      ["Promotion / Relegation", "promotion-relegation.html"],
-    ],
-    about: [
-      ["About RUS", "about.html"],
-      ["Sponsors", "sponsors.html"],
-    ],
+    Teams: {
+      Programs: [
+        ["Teams by classification", "teams.html"],
+        ["My Teams", "my-teams.html"],
+        ["Team stats", "team-stats.html"],
+        ["All-time team stats", "programs.html"],
+        ["Coaches", "coaches.html"],
+        ["Football map", "map.html"],
+      ],
+      "Players & awards": [
+        ["Players", "players.html"],
+        ["Stat leaders", "stat-leaders-hub.html"],
+        ["Weekly awards", "weekly-awards.html"],
+        ["MVP race", "mvp-race.html"],
+        ["All-Utah team", "all-utah.html"],
+        ["All-State & region watch", "all-state-watch.html"],
+      ],
+    },
+    Games: {
+      Schedule: [
+        ["Scoreboard & schedule", "scoreboard.html"],
+        ["Game Week", "game-week.html"],
+        ["Game Center", "game-center.html"],
+        ["Storylines", "storylines.html"],
+      ],
+      Results: [
+        ["Game database", "games.html"],
+        ["Out of state", "out-of-state.html"],
+        ["Upset tracker", "upsets.html"],
+        ["Scorigami", "scorigami.html"],
+      ],
+    },
+    Rankings: {
+      Standings: [
+        ["Editorial rankings", "rankings.html"],
+        ["Region standings", "standings.html"],
+        ["UHSAA RPI", "rpi.html"],
+        ["Playoff picture", "playoff-picture.html"],
+      ],
+      Analytics: [
+        ["Team ratings", "rankings.html#team-ratings"],
+        ["ELO", "elo.html"],
+        ["Power ratings & spreads", "power-ratings.html"],
+        ["Madden ratings", "madden-ratings.html"],
+      ],
+    },
+    History: {
+      "Seasons & awards": [
+        ["Season recaps", "season-recap.html"],
+        ["Championships", "championships.html"],
+        ["Season explorer", "season.html"],
+        ["Past rankings", "historical-rankings.html"],
+        ["Greatest seasons", "greatest-seasons.html"],
+        ["All-State archive", "all-state.html"],
+        ["Past award winners", "awards-2025.html"],
+      ],
+      "Records & rivalries": [
+        ["Records", "records.html"],
+        ["Active streaks", "streaks.html"],
+        ["Milestone watch", "milestones.html"],
+        ["Rivalry hub", "rivalry.html"],
+        ["Dynasty explorer", "dynasty.html"],
+        ["History Lab", "history-lab.html"],
+      ],
+    },
+    Interactive: {
+      "Picks & simulations": [
+        ["Weekly Pick’em", "simulators.html?tab=weekly"],
+        ["Playoff Pick’em", "playoff-pickem.html"],
+        ["Matchup & season simulators", "simulators.html"],
+        ["Fantasy football", "fantasy-football.html"],
+      ],
+      "Compare & build": [
+        ["Team comparison", "compare.html"],
+        ["Player comparison", "player-compare.html"],
+        ["Create a classification", "classification-builder.html"],
+        ["Promotion / relegation", "promotion-relegation.html"],
+      ],
+    },
   };
-  const path = (
-      location.pathname.split("/").pop() || "index.html"
-    ).toLowerCase().replace(/^football\.html$/, "index.html"),
-    active = (href) => path === href.toLowerCase().replace(/^football\.html$/, "index.html"),
-    groupActive = (items) => items.some(([, href]) => active(href)) || (items.some(([label]) => label === "Stat Leaders") && ["stat-leaders.html", "basketball-stat-leaders.html"].includes(path));
+  const file = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  const path = file === "football.html" ? "index.html" : file;
+  function active(href) {
+    if (file === "simulators.html") {
+      const weekly = new URLSearchParams(location.search).get("tab") === "weekly" || location.hash === "#weekly";
+      return href === (weekly ? "simulators.html?tab=weekly" : file);
+    }
+    if (file === "rankings.html" && location.hash === "#team-ratings") return href === file + location.hash;
+    return href === file;
+  }
   function injectStyles() {
     if (document.getElementById("rus-nav-v2")) return;
     const style = document.createElement("style");
     style.id = "rus-nav-v2";
     style.textContent = `
-    nav{position:relative;z-index:2147482000;overflow:visible!important}.nav-content.rus-nav{display:flex;align-items:stretch;flex-wrap:wrap;gap:0;overflow:visible!important}.rus-nav{overflow:visible!important}.rus-nav>a,.rus-nav details>summary{color:#fff;text-decoration:none;padding:15px 14px;font-size:12px;font-weight:900;text-transform:uppercase;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:48px}.rus-nav details>summary::-webkit-details-marker{display:none}.rus-nav>a:hover,.rus-nav>a.active,.rus-nav details.active>summary,.rus-nav details[open]>summary{background:#F14D07;color:#000}.rus-nav .home-link{padding-inline:13px}.rus-nav details{position:relative}.rus-nav details[open]{z-index:1001}.rus-nav .drop{position:absolute;left:0;top:100%;z-index:1002;min-width:235px;background:#0b0b0b;border:1px solid #333;border-top:3px solid #F14D07;box-shadow:0 10px 24px rgba(0,0,0,.35);display:none;max-height:none;overflow:visible}.rus-nav details[open]>.drop{display:block}.rus-nav .drop a{display:block;color:#fff;text-decoration:none;padding:12px 14px;font-size:12px;font-weight:800;text-transform:uppercase;border-bottom:1px solid #242424;white-space:nowrap}.rus-nav .drop a:last-child{border-bottom:0}.rus-nav .drop a:hover,.rus-nav .drop a.active{background:#F14D07;color:#000}.rus-nav .caret{font-size:10px;transform:translateY(-1px)}.header-home{cursor:pointer}@media(min-width:701px){nav,.nav-content.rus-nav,.rus-nav,.rus-nav details{overflow:visible!important}.rus-nav details:hover>.drop{display:block}.rus-nav details[open]>.drop{display:block;overflow:visible!important;max-height:none!important}}@media(max-width:700px){.nav-content.rus-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rus-nav>a,.rus-nav details>summary{justify-content:center;text-align:center;padding:12px 7px;font-size:12px}.rus-nav details{position:static}.rus-nav .drop{position:static;grid-column:1/-1;min-width:0;width:100%;box-shadow:none;border-left:0;border-right:0;max-height:none}.rus-nav .drop a{text-align:center;white-space:normal;padding:11px 8px}}
+    nav{position:relative;z-index:2147482000;overflow:visible!important}
+    .header-home{cursor:pointer}
+    header .rus-switch-sport{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:auto;min-height:44px;flex:none;color:#ff915f;text-decoration:none;font:800 12px/1.2 Arial,sans-serif}
+    header .rus-switch-sport:hover{text-decoration:underline}
+    header .rus-switch-sport svg{fill:none;stroke:currentColor;stroke-width:2;width:18px;height:18px}
+    header .rus-switch-sport~.rus-search-trigger,header .rus-switch-sport~.rus-header-favorites{margin-left:0!important;flex:none}
+    header .rus-switch-sport~.rus-search-trigger{order:1;min-height:44px;padding-block:0}
+    header .rus-switch-sport~.rus-search-trigger svg{flex:none}
+    header .rus-switch-sport~.rus-header-favorites{order:2}
+    html body nav .nav-content.rus-nav.rus-compact{display:flex;align-items:stretch;flex-wrap:nowrap;overflow:visible!important;gap:0;max-width:1450px;margin:auto}
+    html body nav .nav-content.rus-nav.rus-compact>a,html body nav .nav-content.rus-nav.rus-compact>details>summary{
+      display:flex;align-items:center;justify-content:center;min-height:46px;gap:7px;list-style:none;cursor:pointer;
+      padding:0 clamp(10px,1.8vw,28px)!important;font:900 12px/1.2 Arial,sans-serif!important;letter-spacing:.35px!important;
+      text-decoration:none;text-transform:uppercase;color:#fff
+    }
+    .rus-nav details>summary::-webkit-details-marker{display:none}
+    .rus-nav .caret{width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg)}
+    .rus-nav details[open] .caret{transform:translateY(2px) rotate(225deg)}
+    html body nav .rus-nav.rus-compact>a:is(:hover,.active),html body nav .rus-nav.rus-compact details:is(.active,[open])>summary{background:#F14D07;color:#090909}
+    .rus-nav details{position:relative}
+    .rus-nav.rus-compact>.rus-about-drop{display:none!important}
+    body>footer .rus-cred-footer-links{align-items:center;gap:6px 15px;margin-top:5px}
+    body>footer .rus-cred-footer-links a{display:inline-flex;align-items:center;min-height:36px}
+    .rus-nav details[open]{z-index:1001}
+    .rus-nav .drop{display:none}
+    html body nav .rus-nav details[open]>.drop{
+      position:absolute;top:100%;left:0;z-index:1002;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      background:#101010;border:1px solid #393939;border-top:3px solid #F14D07;border-radius:0 0 10px 10px;
+      box-shadow:0 12px 26px #0008;width:min(520px,96vw);padding:10px;max-height:70vh;overflow-y:auto;overscroll-behavior:contain
+    }
+    .rus-nav .drop>div+div{border-left:1px solid #333}
+    .rus-nav .drop strong{display:block;padding:8px 13px;color:#ff915f;font:900 11px/1.4 Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
+    .rus-nav .drop a{display:flex;align-items:center;min-height:42px;padding:9px 13px;border-radius:4px;color:#fff;text-decoration:none;font:700 14px/1.3 Arial,sans-serif;text-transform:none;white-space:normal;text-align:left}
+    .rus-nav .drop a:is(:hover,:focus-visible,.active){background:#F14D07;color:#000}
+    html body nav .nav-content.rus-nav .drop a small{display:none!important}
+    .rus-nav :focus-visible,.rus-switch-sport:focus-visible{outline:2px solid #ffac81;outline-offset:-3px}
+    @media(max-width:900px){
+      header .header-content>.rus-switch-sport{min-width:40px}
+      header .header-content>.rus-switch-sport span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+      header .header-content>.rus-switch-sport svg{width:22px;height:22px}
+      html body nav .nav-content.rus-nav.rus-compact>a,html body nav .nav-content.rus-nav.rus-compact>details>summary{padding-inline:10px!important;font-size:11px!important}
+    }
+    @media(max-width:700px){
+      html body>header .header-content:has(.rus-switch-sport){gap:6px!important}
+      html body>header .header-content .site-title h1{font-size:clamp(14px,4.1vw,18px)!important;letter-spacing:.4px!important}
+      html body>header .header-content .site-title p{display:none}
+      html body>header .header-content .logo{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
+      html body>header .header-content .rus-switch-sport{min-width:42px;flex-direction:column;gap:1px}
+      html body>header .header-content .rus-switch-sport span{position:static;width:auto;height:auto;clip-path:none;font-size:10px}
+      html body>header .header-content .rus-search-trigger,html body>header .header-content .rus-header-favorites>summary{width:42px;padding:0!important}
+      html body nav .nav-content.rus-nav.rus-compact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+      .rus-nav details{position:static}
+      html body nav .rus-nav details[open]>.drop{width:100%;max-height:60vh}
+    }
     @supports(content-visibility:auto){@media(max-width:700px){.week-review,.about,.thanks,#board .game:nth-child(n+5),#state25List .state25-row:nth-child(n+9),#rankings .rank-card:nth-child(n+3),#rusMtGrid .rus-mt-card:nth-child(n+3),#page .single-game-explorer,#page .record-grid,#page .history-wrap{content-visibility:auto;contain-intrinsic-size:auto 360px}#board .game:nth-child(n+5){contain-intrinsic-size:auto 280px}#state25List .state25-row:nth-child(n+9){contain-intrinsic-size:auto 80px}#rusMtGrid .rus-mt-card:nth-child(n+3){contain-intrinsic-size:auto 520px}#page .history-wrap{contain-intrinsic-size:auto 520px}}}
   `;
     document.head.appendChild(style);
@@ -143,10 +219,63 @@
   function link(label, href, extra = "") {
     return `<a href="${href}" class="${active(href) ? "active " : ""}${extra}"${active(href) ? ' aria-current="page"' : ""}>${label}</a>`;
   }
-  function dropdown(label, key) {
-    const items = groups[key],
-      cls = groupActive(items) ? "active" : "";
-    return `<details class="${cls}"><summary>${label}<span class="caret">▼</span></summary><div class="drop">${items.map(([name, href]) => link(name, href)).join("")}</div></details>`;
+  function dropdown(label, columns) {
+    const related = {
+      Teams: ["team.html", "player.html", "stat-leaders.html", "basketball-stat-leaders.html"],
+      Games: ["game.html"],
+    };
+    const selected = related[label]?.includes(file) || Object.values(columns).flat().some(([, href]) => active(href));
+    const sections = Object.entries(columns).map(([title, links]) =>
+      `<div><strong>${title}</strong>${links.map(([name, href]) => link(name, href)).join("")}</div>`
+    ).join("");
+    return `<details name="football-navigation" class="${selected ? "active" : ""}"><summary>${label}<span class="caret" aria-hidden="true"></span></summary><div class="drop">${sections}</div></details>`;
+  }
+
+  function installNavigation(host) {
+    host.classList.add("rus-nav", "rus-compact");
+    host.innerHTML = link("Home", "football.html", "home-link") +
+      Object.entries(groups).map(([name, columns]) => dropdown(name, columns)).join("");
+    const header = document.querySelector("body>header");
+    const brand = header?.querySelector(".header-content, .brand") || header;
+    if (brand && !brand.querySelector(".rus-switch-sport")) {
+      brand.insertAdjacentHTML("beforeend", `<a class="rus-switch-sport" href="index.html" aria-label="Choose sport" title="Choose sport">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><span>Sports</span></a>`);
+    }
+    const menus = [...host.querySelectorAll("details")];
+    function closeOthers(except) {
+      for (const menu of menus) if (menu !== except) menu.open = false;
+    }
+    function placeMenu() {
+      const menu = menus.find(m => m.open);
+      if (!menu) return;
+      const drop = menu.querySelector(".drop");
+      const rect = menu.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - drop.offsetWidth - 8));
+      drop.style.left = matchMedia("(min-width:701px)").matches ? (left - rect.left) + "px" : "";
+      drop.style.maxHeight = Math.max(100, innerHeight - drop.getBoundingClientRect().top - 10) + "px";
+    }
+    for (const menu of menus) {
+      menu.querySelector("summary").addEventListener("click", () => closeOthers(menu));
+      menu.addEventListener("toggle", () => {
+        if (!menu.open) return;
+        closeOthers(menu);
+        placeMenu();
+      });
+    }
+    document.addEventListener("click", e => {
+      if (!host.contains(e.target) || e.target.closest("a")) closeOthers();
+    });
+    document.addEventListener("focusin", e => {
+      if (!host.contains(e.target)) closeOthers();
+    });
+    host.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      const open = menus.find(m => m.open);
+      closeOthers();
+      open?.querySelector("summary").focus();
+    });
+    window.addEventListener("resize", placeMenu, {passive:true});
+    window.addEventListener("scroll", placeMenu, {passive:true});
   }
   function addScript(src, key, async = true) {
     const attr = `data-${key.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}`;
@@ -337,16 +466,15 @@
     if (path === "elo.html")
       addScript("elo-explainer.js?v=20260812b", "rusEloExplainer", true);
     if (path === "index.html") {
-      addScript(
-        "home-rivalry-watch.js?v=20260922-lazy-history1",
-        "rusHomeRivalry",
-        true,
-      );
-      addScript(
-        "home-personalized.js?v=20260817-app4",
-        "rusHomePersonalized",
-        true,
-      );
+      if (!document.body.classList.contains("rus-offseason")) {
+        addScript(
+          "home-rivalry-watch.js?v=20260922-lazy-history1",
+          "rusHomeRivalry",
+          true,
+        );
+      }
+      if (!document.getElementById("football-hub"))
+        addScript("home-personalized.js?v=20261228-football", "rusHomePersonalized");
       addScript("did-you-know.js?v=20260812a", "rusDidYouKnow", true);
       addScript(
         "today-history-more.js?v=20260813a",
@@ -485,77 +613,12 @@
     injectStyles();
     const host = document.querySelector("nav .nav-content");
     if (host) {
-      host.classList.add("rus-nav");
-      host.innerHTML = [
-        link("Home", "football.html", "home-link"),
-        `<a href="index.html">Choose Sport</a>`,
-        link("Game Week", "game-week.html"),
-        dropdown("Teams", "teams"),
-        link("Players", "players.html"),
-        link("My Teams", "my-teams.html"),
-        link("Games", "games.html"),
-        dropdown("Scoreboard", "scoreboard"),
-        dropdown("Rankings", "rankings"),
-        link("Standings", "standings.html"),
-        link("Playoff Pick’em", "playoff-pickem.html"),
-        link("Pick'em", "simulators.html?tab=weekly"),
-        dropdown("Stats", "stats"),
-        link("Storylines", "storylines.html"),
-        dropdown("History", "history"),
-        dropdown("Analytics", "analytics"),
-        dropdown("Simulators", "simulators"),
-        dropdown("About", "about"),
-      ].join("");
-      const placeDesktopDropdown = (d) => {
-        if (!d?.open || !window.matchMedia("(min-width:701px)").matches) return;
-        const summary = d.querySelector(":scope > summary");
-        const drop = d.querySelector(":scope > .drop");
-        if (!summary || !drop) return;
-        const rect = summary.getBoundingClientRect();
-        const gap = 2;
-        const minWidth = Math.max(235, Math.round(rect.width));
-        const maxLeft = Math.max(8, window.innerWidth - minWidth - 8);
-        drop.style.position = "fixed";
-        drop.style.top = Math.round(rect.bottom + gap) + "px";
-        drop.style.left = Math.round(Math.min(Math.max(8, rect.left), maxLeft)) + "px";
-        drop.style.width = "max-content";
-        drop.style.minWidth = minWidth + "px";
-        drop.style.maxWidth = "min(360px, calc(100vw - 16px))";
-        drop.style.maxHeight = "none";
-        drop.style.overflow = "visible";
-        drop.style.zIndex = "2147482500";
-      };
-      const resetMobileDropdown = (d) => {
-        const drop = d?.querySelector(":scope > .drop");
-        if (!drop) return;
-        if (window.matchMedia("(max-width:700px)").matches) {
-          ["position","top","left","width","minWidth","maxWidth","maxHeight","overflow","zIndex"]
-            .forEach((key) => { drop.style[key] = ""; });
-        }
-      };
-      document.querySelectorAll(".rus-nav details").forEach((d) =>
-        d.addEventListener("toggle", () => {
-          if (!d.open) return;
-          document.querySelectorAll(".rus-nav details").forEach((other) => {
-            if (other !== d) other.open = false;
-          });
-          placeDesktopDropdown(d);
-        }),
-      );
-      const repositionOpenDropdown = () => {
-        const open = document.querySelector(".rus-nav details[open]");
-        if (!open) return;
-        if (window.matchMedia("(min-width:701px)").matches) placeDesktopDropdown(open);
-        else resetMobileDropdown(open);
-      };
-      window.addEventListener("resize", repositionOpenDropdown, { passive: true });
-      window.addEventListener("scroll", repositionOpenDropdown, { passive: true });
-
+      installNavigation(host);
       // Mobile navigation is part of the critical shell. Load it as soon as
       // the canonical nav exists instead of waiting for window.load and an
       // idle callback, either of which can be delayed by a slow page asset.
       addScript(
-        "mobile-shell.js?v=20261017-playoff-pickem-mobile1",
+        "mobile-shell.js?v=20261228-football",
         "rusMobileShell",
         true,
       );

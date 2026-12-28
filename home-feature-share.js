@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const PAGE=(location.pathname.split('/').pop()||'index.html').toLowerCase();
-if(PAGE!==''&&PAGE!=='index.html')return;
+if(PAGE!=='football.html'&&PAGE!==''&&PAGE!=='index.html')return;
 const BUILD='home-feature-share-v8-class-watch-all',ORANGE='#F14D07',GOLD='#D5AD35',BG='#0B0B0B',HOME_FIELD_POINTS=3;
 if(window.__rusHomeFeatureShareBuild===BUILD)return;window.__rusHomeFeatureShareBuild=BUILD;
 const norm=v=>String(v??'').trim().toUpperCase().replace(/[.'’]/g,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim(),compact=v=>norm(v).replace(/[^A-Z0-9]/g,''),num=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)?n:null};
@@ -112,7 +112,15 @@ function wire(){
   const watch=document.querySelector('.watch-home');
   if(watch){
     let actions=watch.querySelector('.featured-share-actions');
-    if(!actions){actions=document.createElement('div');actions.className='featured-share-actions';watch.prepend(actions)}
+    if(!actions){
+      const options=document.createElement('details');
+      options.className='featured-share-menu';
+      options.innerHTML='<summary>Share featured games</summary>';
+      actions=document.createElement('div');
+      actions.className='featured-share-actions';
+      options.append(actions);
+      watch.append(options);
+    }
     add(actions,'gotw','Share Game of the Week');
     if(window.RUSHomeFeaturedGames?.rural)add(actions,'rural','Share Rural Game of the Week');
     add(actions,'featured','Share Games of the Week');

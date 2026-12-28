@@ -45,6 +45,9 @@
     return `<a class="rus-promo-item" href="simulators.html#weekly" aria-label="Go to Weekly Simulation picks">🏈 Weekly Simulation <span>Make your picks • Compare with Rural Utah Sports • Weekly leaderboard</span> <span class="rus-promo-cta">Play Now →</span></a>`;
   }
   function sponsorItem(s) {
+    if (document.body.classList.contains("rus-offseason")) {
+      return `<a class="rus-promo-item" href="sponsors.html"><span>${esc(s.business || "RUS Sponsor")} • ${esc(s.label || "Supporting Rural Utah Sports")}</span><span aria-hidden="true">→</span></a>`;
+    }
     const start = validDate(s.startDate),
       isNew = start && Date.now() - start < 14 * 24 * 60 * 60 * 1000;
     return `<a class="rus-promo-item" href="sponsors.html" aria-label="View Rural Utah Sports sponsors">🤝 ${isNew ? "New Sponsor" : "RUS Sponsor"} <span>${esc(s.business || "Sponsor")} • ${esc(s.label || "Supporting Rural Utah Sports")}</span> <span class="rus-promo-cta">See Sponsor →</span></a>`;
@@ -53,8 +56,9 @@
     const banner = document.getElementById(BANNER_ID);
     if (!banner) return;
     const sponsorItems = sponsors.filter(activeSponsor).map(sponsorItem),
-      items = [...sponsorItems, weeklyItem()].join("");
-    banner.innerHTML = `<div class="rus-promo-track"><div class="rus-promo-set">${items}</div><div class="rus-promo-set" aria-hidden="true">${items}</div></div>`;
+      items = document.body.classList.contains("rus-offseason") ? sponsorItems.join("") : [...sponsorItems, weeklyItem()].join("");
+    banner.hidden = !items;
+    banner.innerHTML = `<div class="rus-promo-track"><div class="rus-promo-set">${items}</div><div class="rus-promo-set" aria-hidden="true" inert>${items}</div></div>`;
   }
   if (!document.getElementById(BANNER_ID)) {
     const nav = document.querySelector("nav");

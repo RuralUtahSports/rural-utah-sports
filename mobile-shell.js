@@ -30,7 +30,7 @@ function addStyles(){
 @media(max-width:700px){
   body.rus-mobile-shell-ready{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
   html body.rus-mobile-shell-ready>nav{display:none!important} body.rus-mobile-shell-ready .rus-mobile-core-nav{display:none!important}
-  body.rus-mobile-menu-open{overflow:hidden!important;touch-action:none}
+  body.rus-mobile-menu-open{overflow:hidden!important}
   header{padding:8px 10px!important}
   header .header-content{min-height:56px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;text-align:left!important}
   header .logo{width:52px!important;height:52px!important;min-width:52px!important;object-fit:contain!important}
@@ -61,26 +61,29 @@ function addStyles(){
   .rus-mobile-menu-layer.open{pointer-events:auto;visibility:visible}
   .rus-mobile-menu-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72);opacity:0;transition:opacity .18s ease}
   .rus-mobile-menu-layer.open .rus-mobile-menu-backdrop{opacity:1}
-  .rus-mobile-menu-sheet{position:absolute;left:0;right:0;bottom:0;max-height:min(82dvh,760px);overflow:auto;overscroll-behavior:contain;background:#111;border:1px solid #333;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 45px rgba(0,0,0,.55);padding:0 14px calc(18px + env(safe-area-inset-bottom));transform:translateY(102%);transition:transform .2s ease;-webkit-overflow-scrolling:touch}
+  .rus-mobile-menu-sheet{position:absolute;left:0;right:0;bottom:0;height:min(82dvh,760px);overflow:auto;overscroll-behavior:contain;background:#111;border:1px solid #333;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 45px rgba(0,0,0,.55);padding:0 14px calc(18px + env(safe-area-inset-bottom));transform:translateY(102%);transition:transform .2s ease;-webkit-overflow-scrolling:touch}
   .rus-mobile-menu-layer.open .rus-mobile-menu-sheet{transform:translateY(0)}
   .rus-mobile-menu-handle{width:42px;height:4px;border-radius:99px;background:#555;margin:8px auto 4px}
   .rus-mobile-menu-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111;padding:10px 0 12px;border-bottom:1px solid #2c2c2c}
-  .rus-mobile-menu-title{font-size:19px;font-weight:950;text-transform:uppercase;letter-spacing:.5px}
-  .rus-mobile-menu-title span{color:#F14D07}
+  .rus-mobile-menu-title{font-size:16px;font-weight:950;text-transform:uppercase;letter-spacing:.5px}
   .rus-mobile-menu-close{width:44px;height:44px;min-height:44px;border:1px solid #3a3a3a;border-radius:50%;background:#1d1d1d;color:#fff;font-size:24px;line-height:1;display:grid;place-items:center}
   .rus-mobile-menu-group{padding:16px 0 3px}
-  .rus-mobile-menu-group h3{color:#F14D07;font-size:11px;letter-spacing:1.15px;text-transform:uppercase;margin:0 0 8px}
+  .rus-mobile-menu-group h3{color:#ff915f;font-size:11px;letter-spacing:1.15px;text-transform:uppercase;margin:0 0 8px}
   .rus-mobile-menu-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .rus-mobile-menu-links a{min-height:48px;display:flex;align-items:center;padding:10px 11px;border:1px solid #303030;border-radius:9px;background:#191919;color:#fff;text-decoration:none;font-size:12px;font-weight:850;line-height:1.2}
+  .rus-mobile-menu-links a{min-height:44px;display:flex;align-items:center;padding:8px;border:1px solid #303030;border-radius:9px;background:#191919;color:#fff;text-decoration:none;font-size:12px;font-weight:850;line-height:1.2}
   .rus-mobile-menu-links a.active,.rus-mobile-menu-links a[aria-current="page"]{border-color:#F14D07;background:#24150f;color:#F14D07}
-  .rus-mobile-menu-links a[href*="playoff-pickem.html"]{border:2px solid #F14D07;background:linear-gradient(100deg,#291307,#44220f);color:#fff;font-weight:950;box-shadow:0 0 0 1px rgba(241,77,7,.14)}
-  .rus-mobile-menu-links a[href*="playoff-pickem.html"]::before{content:"🏆";display:inline-block;margin-right:6px;font-size:17px}
   .rus-mobile-menu-links a:active{background:#2a2a2a}
-  .rus-mobile-menu-foot{color:#777;text-align:center;font-size:10px;padding:18px 4px 2px;text-transform:uppercase;letter-spacing:.7px}
+  .rus-mobile-menu-sheet [hidden]{display:none!important}
+  .rus-mobile-menu-sheet{scroll-padding-top:80px;touch-action:pan-y pinch-zoom}
+  .rus-mobile-menu-head input{flex:1;min-width:0;width:0;background:#222;border:1px solid #555;color:white;font:16px Arial,sans-serif;padding:0 11px;min-height:44px;border-radius:9px}
+  .rus-mobile-menu-head input::placeholder{color:#bbb}
+  .rus-menu-empty{padding:18px 0;color:#ccc}
+  .rus-mobile-menu-sheet a:focus-visible{outline:2px solid #ff915f}
 }
 @media(max-width:380px){
   .rus-mobile-nav-item,.rus-mobile-more-button{font-size:9px}
-  .rus-mobile-menu-links{grid-template-columns:1fr}
+  .rus-mobile-menu-head{gap:8px}
+  .rus-mobile-menu-title{font-size:14px}
   header .site-title h1{font-size:18px!important}
 }
 @media(prefers-reduced-motion:reduce){.rus-mobile-menu-backdrop,.rus-mobile-menu-sheet{transition:none!important}}
@@ -93,35 +96,51 @@ function makeGroup(title,links){
   return `<section class="rus-mobile-menu-group"><h3>${title}</h3><div class="rus-mobile-menu-links">${links.map(a=>a.outerHTML).join('')}</div></section>`
 }
 function sheetMarkup(nav){
-  const explore=[],groups=[];
-  [...nav.children].forEach(node=>{
-    if(node.tagName==='A'){
-      const a=node.cloneNode(true);a.removeAttribute('class');
-      const href=(a.getAttribute('href')||'').toLowerCase();
-      if(!['football.html','teams.html','scoreboard.html','rankings.html'].includes(href))explore.push(a);
-      return;
-    }
-    if(node.tagName==='DETAILS'){
-      const title=(node.querySelector('summary')?.childNodes?.[0]?.textContent||node.querySelector('summary')?.textContent||'More').trim();
-      const links=[...node.querySelectorAll('.drop a')].map(a=>{const c=a.cloneNode(true);c.removeAttribute('class');return c});
-      if(title.toLowerCase().includes('simulator')&&!links.some(a=>(a.getAttribute('href')||'').includes('playoff-pickem.html'))){
-        const pick=document.createElement('a');pick.href='playoff-pickem.html';pick.textContent='2026 Playoff Pick’em';
-        links.unshift(pick);
-      }
-      groups.push({title,links});
-    }
+  const shortcuts=new Set(['football.html','teams.html','scoreboard.html','rankings.html']);
+  const groups=[...nav.querySelectorAll('details')].map(node=>{
+    const title=node.querySelector('summary').textContent.trim();
+    const links=[...node.querySelectorAll('.drop a')].filter(a=>!shortcuts.has(a.getAttribute('href'))).map(a=>{
+      const copy=a.cloneNode(true);
+      copy.querySelector('small')?.remove();
+      copy.removeAttribute('class');
+      return copy;
+    });
+    return makeGroup(title,links);
   });
-  return `${makeGroup('Football',explore)}${groups.map(g=>makeGroup(g.title,g.links)).join('')}<div class="rus-mobile-menu-foot">Rural Utah Sports</div>`;
+  const more=['index.html','about.html','sponsors.html'].map((href,i)=>{
+    const a=document.createElement('a');a.href=href;a.textContent=['Choose sport','About RUS','Sponsors'][i];return a;
+  });
+  return groups.join('')+makeGroup('Rural Utah Sports',more)+'<p class="rus-menu-empty" hidden>No matching pages.</p>';
+}
+function filterMenu(sheet,input){
+  const normalize=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const key=normalize(input.value);
+  let found=false;
+  sheet.querySelectorAll('.rus-mobile-menu-group').forEach(group=>{
+    const title=group.querySelector('h3').textContent;
+    let count=0;
+    group.querySelectorAll('a').forEach(a=>{
+      a.hidden=!normalize(title+' '+a.textContent+' '+a.getAttribute('href').split('.')[0]).includes(key);
+      if(!a.hidden)count++;
+    });
+    group.hidden=count===0;
+    if(count)found=true;
+  });
+  sheet.querySelector('.rus-menu-empty').hidden=found;
+  sheet.scrollTop=0;
 }
 function closeMenu(){
   if(!shell)return;
+  if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true});
+  lastFocus=null;
   shell.classList.remove('open');shell.setAttribute('aria-hidden','true');document.body.classList.remove('rus-mobile-menu-open');
   if(moreButton)moreButton.setAttribute('aria-expanded','false');
-  if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true});
 }
 function openMenu(){
   if(!shell)return;
-  lastFocus=document.activeElement;shell.classList.add('open');shell.setAttribute('aria-hidden','false');document.body.classList.add('rus-mobile-menu-open');
+  const sheet=shell.querySelector('.rus-mobile-menu-sheet'),input=sheet.querySelector('input');
+  input.value='';filterMenu(sheet,input);
+  lastFocus=moreButton;shell.classList.add('open');shell.setAttribute('aria-hidden','false');document.body.classList.add('rus-mobile-menu-open');
   if(moreButton)moreButton.setAttribute('aria-expanded','true');
   requestAnimationFrame(()=>shell.querySelector('.rus-mobile-menu-close')?.focus({preventScroll:true}));
 }
@@ -164,13 +183,23 @@ function buildShell(){
   moreButton=bottom.querySelector('.rus-mobile-more-button');
 
   shell=document.createElement('div');shell.className='rus-mobile-menu-layer';shell.setAttribute('aria-hidden','true');
-  shell.innerHTML=`<div class="rus-mobile-menu-backdrop"></div><div class="rus-mobile-menu-sheet" role="dialog" aria-modal="true" aria-label="Site navigation"><div class="rus-mobile-menu-handle"></div><div class="rus-mobile-menu-head"><div class="rus-mobile-menu-title">Explore <span>RUS</span></div><button type="button" class="rus-mobile-menu-close" aria-label="Close menu">×</button></div>${sheetMarkup(nav)}</div>`;
+  shell.innerHTML=`<div class="rus-mobile-menu-backdrop"></div><div class="rus-mobile-menu-sheet" role="dialog" aria-modal="true" aria-label="Site navigation"><div class="rus-mobile-menu-handle"></div><div class="rus-mobile-menu-head"><div class="rus-mobile-menu-title">Football</div><input type="search" placeholder="Find a page" aria-label="Filter football pages" autocomplete="off"><button type="button" class="rus-mobile-menu-close" aria-label="Close menu">×</button></div>${sheetMarkup(nav)}</div>`;
   document.body.appendChild(shell);
+  const sheet=shell.querySelector('.rus-mobile-menu-sheet');
+  const input=sheet.querySelector('input');
+  input.addEventListener('input',()=>filterMenu(sheet,input));
+  sheet.addEventListener('keydown',event=>{
+    if(event.key!=='Tab')return;
+    const links=sheet.querySelectorAll('a:not([hidden])');
+    const last=links[links.length-1]||sheet.querySelector('button');
+    if(event.shiftKey&&event.target===input){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&event.target===last){event.preventDefault();input.focus()}
+  });
   moreButton.addEventListener('click',openMenu);
   shell.querySelector('.rus-mobile-menu-close').addEventListener('click',closeMenu);
   shell.querySelector('.rus-mobile-menu-backdrop').addEventListener('click',closeMenu);
   shell.addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell?.classList.contains('open'))closeMenu()});
+  shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell?.classList.contains('open'))closeMenu()});
 }
 function teardown(){
   if(mq.matches)return;

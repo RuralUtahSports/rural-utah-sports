@@ -1,0 +1,166 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#111;color:#fff;--accent:#f14d07;--link:#ff915f}
+body [hidden],body #rus-weekly-promo[hidden]{display:none!important}
+a{color:var(--link)}
+header{background:#000;border-bottom:3px solid var(--accent);padding:9px 22px}
+.header-content,.nav-content{max-width:1450px;margin:auto;display:flex;align-items:center;gap:14px}
+.logo{width:58px;height:58px;object-fit:contain}
+.site-title h1{font-size:24px;letter-spacing:1.5px;text-transform:uppercase}
+.site-title p{color:var(--link);font-weight:bold;margin-top:3px;font-size:12px}
+nav{background:#000;border-bottom:1px solid #333}
+.nav-content:not(.rus-nav){flex-wrap:wrap;gap:0}
+.nav-content:not(.rus-nav) a{color:#fff;text-decoration:none;padding:12px;font-size:13px;font-weight:bold}
+footer{background:#080808;border-top:2px solid #353535;text-align:center;padding:14px;color:#aaa;font-size:11px;line-height:1.45}
+footer strong{color:var(--link)}
+.footer-meta{max-width:900px;margin:5px auto;color:#999;font-size:10px}
+body #rusShareView{display:block!important;position:static!important;margin:10px auto 15px!important;min-height:36px}
+body.rus-offseason #rus-weekly-promo .rus-promo-track{animation:none!important;min-width:0!important;width:100%!important;justify-content:center;flex-wrap:wrap}
+body.rus-offseason #rus-weekly-promo .rus-promo-set{max-width:100%;justify-content:center;flex-wrap:wrap}
+body.rus-offseason #rus-weekly-promo .rus-promo-set[aria-hidden]{display:none!important}
+body.rus-offseason #rus-weekly-promo .rus-promo-item{white-space:normal!important;font-size:12px;line-height:1.25;padding:7px 12px;min-height:38px}
+body.rus-offseason #rus-weekly-promo .rus-promo-cta{flex:none}
+#football-hub{max-width:1160px;margin:0 auto;padding:16px 20px 4px}
+#football-hub [role=tabpanel]{scroll-margin-top:64px}
+#football-hub>[role=tabpanel],#football-hub>#rus-all-state-2026{
+  padding:clamp(14px,2vw,26px);background:#101010;border:1px solid #363636;border-top:0;border-radius:0 0 10px 10px
+}
+.hub-tabs,.award-tabs{display:flex;background:#080808;border:1px solid #363636;border-radius:10px 10px 0 0;overflow:hidden}
+.hub-tabs button,.award-tabs button{
+  flex:1;min-width:0;background:transparent;min-height:50px;border:0;border-radius:0;
+  color:#bbb;cursor:pointer;font:800 14px/1.2 Arial,sans-serif
+}
+.hub-tabs button[aria-selected=true]{color:white;box-shadow:inset 0 -3px var(--accent);background:#202020}
+.hub-tabs button:hover,.award-tabs button:hover{color:white;background:#292929}
+#football-hub button[role=tab]:focus-visible{outline:2px solid var(--link)!important;outline-offset:-4px!important}
+.hub-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.hub-heading h2{font-size:clamp(20px,3vw,30px);text-transform:uppercase;letter-spacing:-.4px}
+.hub-heading h2 span{color:var(--link)}
+.hub-heading p{color:#bbb;font-size:13px;margin-top:4px}
+.hub-heading a,.weekly-cta{display:inline-flex;align-items:center;min-height:44px;color:var(--link);text-decoration:none;font-size:14px;font-weight:bold}
+.hub-heading a:hover,#finals a:hover{text-decoration:underline}
+.recap-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(205px,1fr);gap:28px}
+#finals{min-width:0}
+#finals table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px;text-align:left}
+#finals table.rus-desktop-table thead th{position:static!important;box-shadow:none!important}
+#finals tbody tr:nth-child(even)>td{background:transparent!important}
+#finals table.rus-desktop-table tbody td{padding-block:0!important}
+#finals thead th,.season-links h3{font-size:11px;color:#bbb;text-transform:uppercase;letter-spacing:1px;padding:0 0 10px}
+#finals th:first-child{width:13%}
+#finals tr>:nth-child(3){width:19%;text-align:center}
+#finals tr>:nth-child(4){padding-left:5%}
+#finals abbr{display:none}
+#finals tbody tr{border-top:1px solid #333}
+#finals tbody tr:hover{background:#181818}
+#finals tbody th{color:var(--link);font-size:13px}
+#finals tbody td:nth-child(3){font-weight:900;font-variant-numeric:tabular-nums;font-size:19px;white-space:nowrap}
+#finals td a{color:#fff;text-decoration:none;display:flex;align-items:center;min-height:51px;gap:10px;line-height:1.2;font-weight:bold;overflow-wrap:anywhere}
+#finals td:last-child a{color:#ccc;font-weight:normal}
+#finals img{flex:none;width:30px;height:30px;object-fit:contain;border-radius:50%;padding:3px;background:white}
+.season-links{display:grid;align-content:start;gap:7px}
+.season-links h3{padding-bottom:3px}
+.season-links a,.history-links a{color:#eee;text-decoration:none;border:1px solid #383838;background:#1b1b1b;display:flex;align-items:center;gap:6px;justify-content:space-between;border-radius:6px;min-height:48px;padding:10px 13px;font-size:14px;font-weight:bold}
+.season-links a::after{content:'›';color:var(--link);font-size:20px}
+.season-links a:hover,.history-links a:hover{border-color:var(--accent)}
+.history-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.history-links a{align-items:start;flex-direction:column;justify-content:center;font-size:17px;padding:20px;min-height:100px}
+.history-links a span{font-size:13px;color:#bbb;font-weight:400;line-height:1.4}
+.award-tabs{gap:4px;background:none;border:none;border-radius:0}
+.award-tabs button{min-height:44px;background:#232323;border-radius:5px}
+.award-tabs button[aria-selected=true]{color:#080808;background:var(--accent)}
+.award-grid>details>summary,.rus-roster-tier summary{padding:12px;background:#222;color:white;font-size:14px;font-weight:800;cursor:pointer}
+.award-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding-top:10px}
+.award-body>:not(.award-person){grid-column:1/-1}
+.award-person{padding:14px;background:#1c1c1c;border-radius:6px}
+.award-person small{display:block;color:var(--link);font-size:11px;text-transform:uppercase;font-weight:bold}
+.award-person strong{display:block;margin:5px 0;font-size:20px}
+.award-person p{color:#ccc;font-size:13px;line-height:1.45}
+.award-grid .award-body>p{color:#bbb}
+#football-hub #rus-all-state-2026 .rus-roster-tier{border:1px solid #444;border-radius:6px;margin:0;overflow:hidden;color:#171717}
+#football-hub #rus-all-state-2026 .rus-roster-tier summary{background:#232323;min-height:44px;border-left:3px solid var(--accent)}
+#football-hub #rus-all-state-2026 .rus-roster-heading{margin:8px 0 0}
+#football-hub .rus-roster-list{background:#e2d9c5}
+.award-note{font-size:12px;color:#aaa;margin-top:12px;line-height:1.5}
+.weekly-links{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+.rus-offseason .weekly-links,#dashboard:has(.rus-scorigami-alert) .scorigami-summary{display:none}
+#dashboard .rus-home-dash{border:0;background:none;margin:0;padding:0!important}
+#dashboard .rus-home-block:not(:has(a)),#dashboard .rus-home-row:not(:has(a)){display:none}
+#dashboard .rus-home-block:only-child{grid-column:1/-1}
+#dashboard .rus-home-chip,#dashboard .rus-home-card span,#dashboard .rus-home-empty{font-size:13px;line-height:1.35}
+#dashboard .rus-home-empty{color:#bbb}
+.this-week{margin-bottom:14px}
+.week-review-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.weekly-cta{border:1px solid #555;border-radius:6px;background:#222;padding:7px 12px;cursor:pointer}
+.week-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.week-review-grid:has([data-review-card])>.empty-review,#review:not(:has([data-review-card])) .week-review-actions button{display:none!important}
+@media(max-width:850px){
+  .recap-layout{grid-template-columns:1fr;gap:14px}
+  .season-links,.history-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .season-links h3{display:none}
+}
+@media(max-width:700px){
+  #football-hub{padding:10px 9px 4px!important}
+  #football-hub>[role=tabpanel],#football-hub>#rus-all-state-2026{padding:10px}
+  .hub-tabs button{min-height:46px;font-size:clamp(11px,3.2vw,14px)}
+  .hub-heading{margin-bottom:8px}
+  .hub-heading h2{font-size:clamp(18px,5vw,23px)}
+  .hub-heading a,.weekly-cta{font-size:12px}
+  .season-links a{min-height:44px;padding:7px 9px;font-size:13px}
+  .history-links a{font-size:15px;padding:12px}
+  .history-links a span{font-size:12px}
+  #finals th:first-child{width:12%}
+  #finals tr>:nth-child(4){padding-left:2%}
+  #finals thead th{font-size:10px;letter-spacing:.4px}
+  #finals tbody th{font-size:11px;padding-right:4px}
+  #finals .eight-player{display:none}
+  #finals abbr{display:inline;text-decoration:none}
+  #finals tbody td:nth-child(3){font-size:15px}
+  #finals td a{font-size:clamp(12px,3vw,14px);min-height:47px;gap:5px}
+  #finals img{width:23px;height:23px;padding:2px}
+  .award-body{grid-template-columns:1fr;gap:6px}
+  .award-person{padding:10px;display:grid;grid-template-columns:1fr 1.2fr;column-gap:8px;align-content:center}
+  .award-person strong{font-size:16px;line-height:1.1}
+  .award-person p{grid-column:2;grid-row:1/3;font-size:12px;align-self:center}
+  .award-person small{font-size:10px;align-self:end}
+  .award-body>p{display:none}
+  body.rus-offseason #rus-weekly-promo .rus-promo-item{font-size:10px;letter-spacing:0;text-align:center;justify-content:center}
+}
+@media(max-width:365px){
+  #finals td:last-child img{display:none}
+  #finals tbody td:nth-child(3){font-size:13px}
+  #finals thead th{font-size:9px;letter-spacing:0}
+  #finals th:first-child{width:14%}
+  .season-links a{font-size:12px;padding-inline:6px}
+  .history-links{grid-template-columns:1fr}
+  .history-links a{min-height:70px}
+}
+#weekly-highlights:not(:has(.rus-record-alert-stack,.rus-scorigami-alert)){display:none}
+#weekly-highlights>summary{font-size:14px;color:var(--link);cursor:pointer;padding:13px 0}
+#weekly-alerts .rus-scorigami-wrap{display:flex!important;align-items:center!important;flex-wrap:wrap}
+#weekly-alerts .rus-scorigami-carousel{flex:1 1 260px!important;min-width:0}
+#weekly-alerts .rus-scorigami-slide-track{padding-bottom:4px}
+#weekly-alerts .rus-scorigami-actions{display:flex!important;align-items:center;flex-wrap:wrap;gap:6px}
+#weekly-alerts .rus-scorigami-actions>*{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 9px!important;width:auto!important;font-size:10px!important}
+#weekly-alerts .rus-scorigami-arrow{min-width:40px;min-height:40px}
+#weekly-alerts .rus-record-alert-dot,#weekly-alerts .rus-scorigami-dot{min-height:0}
+#weekly-alerts .rus-record-alert-nav:not(:has(.rus-record-alert-dot:nth-child(2))){display:none}
+#watch .more-watch-label:has(+.watch-list:empty){display:none}
+#watch .featured-share-menu summary{cursor:pointer;color:var(--link);font-size:14px;padding:13px 0}
+#watch .featured-share-actions{gap:6px;margin-top:9px}
+#watch .featured-game-note,#watch .featured-game-date,#watch .watch-date,#watch .watch-note{font-size:12px;color:#bbb}
+#watch .featured-game-kicker,#watch .watch-badge{font-size:10px}
+#review .review-label{font-weight:900;text-transform:uppercase}
+#review .review-card{border-radius:8px}
+#watch .rus-matchup-feature:has(.rus-matchup-empty:not([hidden]):not(:empty)){display:none}
+#review .week-review-actions .weekly-cta{font-size:12px;padding:6px 10px}
+@media(max-width:700px){
+  #review .week-review-actions{width:100%;gap:5px}
+  #review .week-review-grid:has([data-review-card]){display:flex;gap:8px!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 12px}
+  #review [data-review-card]{flex:0 0 91%;scroll-snap-align:start}
+  #review [data-review-card]:only-child{flex-basis:100%}
+  .hub-tabs button{padding:4px}
+  .hub-tabs button:has(+button:last-child){white-space:nowrap}
+  #review .week-review-actions>*{flex:1;justify-content:center;text-align:center}
+  #watch .watch-team{font-size:11px}
+  #watch .watch-game{padding:8px}
+  #watch .rus-feature-share-btn{font-size:10px}
+}

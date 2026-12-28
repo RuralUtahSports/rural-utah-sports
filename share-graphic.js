@@ -1,7 +1,7 @@
 (()=>{
   if(window.RUSShareGraphic)return;
   window.RUSShareGraphic={};
-  const PAGE=(location.pathname.split('/').pop()||'').toLowerCase(),IS_HOME=PAGE==='index.html'||PAGE==='',IS_STAT_LEADERS=PAGE==='stat-leaders.html';
+  const PAGE=(location.pathname.split('/').pop()||'').toLowerCase(),IS_HOME=PAGE==='football.html'||PAGE==='index.html'||PAGE==='',IS_STAT_LEADERS=PAGE==='stat-leaders.html';
   if(!/award|standings|scoreboard|rankings/.test(PAGE)&&!IS_HOME&&!IS_STAT_LEADERS)return;
 
   const css=`

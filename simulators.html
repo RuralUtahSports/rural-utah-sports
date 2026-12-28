@@ -26,14 +26,21 @@ html{-webkit-text-size-adjust:100%}button,a,select,input{touch-action:manipulati
 <meta property="og:url" content="https://ruralutahsports.github.io/rural-utah-sports/simulators.html">
 <meta property="og:image" content="https://ruralutahsports.github.io/rural-utah-sports/RUSlogoNew.png">
 <meta name="twitter:card" content="summary_large_image">
+<style>
+.matchup-tools{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 12px}
+.matchup-tools a{display:flex;align-items:center;min-height:40px;color:#ff915f;font-size:13px;font-weight:bold;text-underline-offset:4px}
+</style>
 </head>
 <body>
 <header><div class="header-content"><img src="RUSlogoNew.png" alt="Rural Utah Sports" class="logo"><div class="site-title"><h1>Rural Utah Sports</h1><p>Utah High School Sports History &amp; Data</p></div></div></header>
 <nav><div class="nav-content"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="greatest-seasons.html">Greatest Seasons</a><a href="championships.html">Championships</a><a href="records.html">Records</a><a href="scorigami.html">Scorigami</a><a href="games.html">Games</a><a href="out-of-state.html">Out of State</a><a href="elo.html">ELO</a><a href="rankings.html">Rankings</a><a href="standings.html">Standings</a><a href="simulators.html" class="active">Simulators</a></div></nav>
 <main class="container">
 <h2 class="page-title">Football Simulators</h2>
-<p class="subtitle">Run a detailed current matchup, make your Weekly Pick'em selections, or pit any two historical Greatest Seasons against each other.</p>
-<p style="margin:-7px 0 20px"><a href="power-ratings.html" style="display:inline-block;background:#F14D07;color:#000;border-radius:5px;padding:12px 16px;font-size:12px;font-weight:900;text-decoration:none;text-transform:uppercase;margin:0 8px 8px 0">Power Ratings · Predicted Spread →</a><a href="madden-ratings.html" style="display:inline-block;background:#222;color:#fff;border:1px solid #F14D07;border-radius:5px;padding:12px 16px;font-size:12px;font-weight:900;text-decoration:none;text-transform:uppercase;margin-bottom:8px">Madden Ratings · OVR / OFF / DEF →</a></p>
+<div class="matchup-tools" aria-label="Related football tools">
+  <a href="game-center.html">Game Center</a>
+  <a href="power-ratings.html">Power ratings</a>
+  <a href="madden-ratings.html">Madden ratings</a>
+</div>
 <div class="tabs"><button class="tab active" data-tab="h2h">Head-to-Head Predictor</button><button class="tab" data-tab="weekly">Weekly Pick'em</button><button class="tab" data-tab="greatest">Greatest Season Matchup</button></div>
 <section id="h2h" class="panel active"><div id="h2hContent" class="loading">Loading predictor...</div></section>
 <section id="weekly" class="panel"><div id="weeklyContent" class="loading">Loading weekly simulation...</div></section>
@@ -84,6 +91,6 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab
 
 <script src="school-assets-bundle.js?v=20260910-oos-5"></script>
 <script src="school-logo-integration.js?v=20260815-logo2"></script>
-<script src="nav-menu.js?v=20261027-stage1-nav1&amp;rus-pickem=20261017-mobile1"></script>
+<script src="nav-menu.js?v=20261228-football&amp;rus-pickem=20261017-mobile1"></script>
 </body>
 </html>
