@@ -87,10 +87,10 @@ function undoBattle(){
 }
 let replayTimer,replayRunning=false
 const logos=[]
-let mapPaths,countyPaths
+let mapPaths,statePaths
 function replayFrame(){
  mapPaths??=T.map(t=>new Path2D(t.path))
- countyPaths??=counties.map(t=>new Path2D(shape(t.p)))
+ statePaths??=counties.map(t=>new Path2D(shape(t.p)))
  const slider=byId('scrub'),at=Number(slider.value),owners=startOwners.slice()
  for(const h of historyList.slice(0,at))for(const i of ids)if(owners[i]===h.l)owners[i]=h.w
  const canvas=byId('movie'),c=canvas.getContext('2d')
@@ -102,13 +102,15 @@ function replayFrame(){
   const path=mapPaths[i]
   c.fillStyle=c.strokeStyle=mapColor(v);c.lineWidth=1;c.fill(path);c.stroke(path)
  })
- c.strokeStyle='#ffffff76';c.lineWidth=1.4;c.setLineDash([8,6])
- for(const path of countyPaths)c.stroke(path)
  c.setLineDash([]);c.lineCap=c.lineJoin='round'
  const outlines=boundaryPaths(owners).map(d=>new Path2D(d))
  for(const [color,width] of [['#091320',4.7],['#fffdf5',2.1]]){
   c.strokeStyle=color
   outlines.forEach((path,k)=>{c.lineWidth=width*(k?1.5:1);c.stroke(path)})
+ }
+ for(const [ink,width] of [['#0b1524',5.6],['#ffd166',2.9]]){
+  c.strokeStyle=ink;c.lineWidth=width
+  for(const path of statePaths)c.stroke(path)
  }
  for(const i of ids)if(groupsHere[i].length){
   const {center:[x,y],size}=placement(i,groupsHere[i])

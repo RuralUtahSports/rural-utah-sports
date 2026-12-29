@@ -28,7 +28,11 @@ T.forEach((t,i)=>{
  t.l||="marks/"+i+".webp"
  t.tag=t.abbr
 })
-const countyLines=counties.map(c=>'<path d="'+shape(c.p)+'" stroke-linejoin="round" fill="none" stroke="#ffffff80" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>').join('')
+// Paint the state and province boundaries above team borders, below battle effects and logos.
+const statePath=counties.map(c=>shape(c.p)).join('')
+const stateLines='<g id="stateLines" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+ '<path d="'+statePath+'" stroke="#0b1524" stroke-width="3.3" vector-effect="non-scaling-stroke"/>'+
+ '<path d="'+statePath+'" stroke="#ffd166" stroke-width="1.65" vector-effect="non-scaling-stroke"/></g>'
 const countyText=counties.map(c=>'<text x="'+c.a[0]+'" y="'+c.a[1]+'" font-family="B" font-size="'+Math.min(25,c.r*3.3/c.n.length)+'" text-anchor="middle" fill="white" paint-order="stroke" stroke="#091525" stroke-width="4">'+c.n+'</text>').join('')
 function toggleNames(){
    names=!names;document.getElementById('names').textContent=names?'Team view':'County view'
@@ -118,7 +122,7 @@ function initMap(){
   <image x="-50" y="-50" width="100" height="100" onerror="this.previousElementSibling.removeAttribute('display');this.remove()" style="filter:${t.n==="ALA"?"none":"drop-shadow(0 1px 1px #0009)"}"/>
   <path class="crown" display="none" fill="#ffca38" stroke="#43220a" stroke-linejoin="round" stroke-width="3" d="M-26 -43L-33 -67L-13 -57L0 -76L13 -57L33 -67L26 -43Z M-25 -38H25"/>
  </g></g>`).join('')
- atlas.innerHTML=landShapes+`<g pointer-events="none"><path id="countyMesh" d="${countyData.map(row=>row[3]).join('')}" fill="none" stroke="#fffd" stroke-width=".6" vector-effect="non-scaling-stroke" style="display:none"/>${countyLines}<g id="internal" fill="none" stroke-linejoin="round" stroke-linecap="round"></g><g id="effects"></g><g id="countyLabels">${countyText}</g><g id="localCounties" font-family="B" fill="white" stroke="#071423" paint-order="stroke" text-anchor="middle"></g><g id="emblems">${emblems}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
+ atlas.innerHTML=landShapes+`<g pointer-events="none"><path id="countyMesh" d="${countyData.map(row=>row[3]).join('')}" fill="none" stroke="#ffffff94" stroke-width=".65" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/><g id="internal" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>${stateLines}<g id="effects"></g><g id="countyLabels">${countyText}</g><g id="localCounties" font-family="B" fill="white" stroke="#071423" paint-order="stroke" text-anchor="middle"></g><g id="emblems">${emblems}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
  mapNodes={land:atlas.querySelectorAll('[data-i]'),logos:atlas.querySelectorAll('[data-logo]'),effects:atlas.querySelector('#effects'),internal:atlas.querySelector('#internal'),labels:atlas.querySelector('#countyLabels'),emblems:atlas.querySelector('#emblems')}
 }
 function map(){
