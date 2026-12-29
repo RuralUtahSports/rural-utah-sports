@@ -1,0 +1,194 @@
+/* Landscape phones. Use the same controls and game state when the phone rotates. */
+body {
+  --bar: 44px;
+  --phase: 32px;
+  --button: 42px;
+  --gap: 7px;
+  --panel: clamp(254px, 37vw, 360px);
+  --bottom: max(7px, env(safe-area-inset-bottom, 0px));
+  -webkit-text-size-adjust: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: 7px;
+  padding: 0 9px var(--bottom);
+  align-items: center;
+}
+header, main { display: contents }
+main > *, footer { grid-column: 1 / -1; min-width: 0 }
+.brand { grid-area: 1 / 1 }
+.brand svg { width: 26px }
+.brand b { display: none }
+header > .row { grid-area: 1 / 4; gap: 5px }
+header button, #seasonBar > *, .layout :is(button, select) {
+  font-size: 14px;
+  padding: 4px 7px;
+  min-height: 32px;
+}
+main .top, main #seasonBar {
+  height: var(--bar);
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+main .top { grid-area: 1 / 2 }
+main #seasonBar { grid-area: 1 / 3 }
+main h1 { font-size: 18px; max-width: none; line-height: .98 }
+.stats { gap: 8px; text-align: center }
+.stats > div { display: grid; line-height: 1 }
+.stats small { font-size: 10px; letter-spacing: .5px; white-space: nowrap }
+.stats b { font-size: 21px }
+#division { max-width: 14vw }
+.film main .top { grid-column: 1 / 3 }
+.film main h1 { font-size: clamp(19px, 3.3vw, 30px) }
+.film .stats { gap: 12px; padding: 0 }
+.film .stats > div { display: flex; align-items: center; gap: 5px }
+.film #seasonBar { position: static; grid-column: 3 / -1 }
+.film #film { font-size: 14px; min-width: 52px }
+
+/* The first three rows are the game board. Extra settings follow it in regular play. */
+.layout {
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) auto auto calc(var(--panel) * .62) calc(var(--panel) * .38);
+  grid-template-rows: var(--phase) max(176px, calc(100dvh - var(--bar) - var(--phase) - var(--button) - 2 * var(--gap) - var(--bottom))) var(--button);
+  grid-template-areas:
+    "map     map   map   phase   phase"
+    "map     map   map   stage   stage"
+    "news    news  news  spin    play";
+}
+body:not(.film) .layout {
+  grid-template-areas:
+    "map     map   map   phase   phase"
+    "map     map   map   stage   stage"
+    "news    news  news  spin    play"
+    "options sound speed actions actions";
+}
+.layout .map { grid-area: map; height: auto; min-height: 0; max-height: none }
+.layout .panel, .layout .panel .wide { display: contents }
+.layout .news {
+  grid-area: news;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  background: #101a29;
+}
+.news em { padding: 5px 8px; font-size: 11px }
+.layout #bonusNote { flex: none; max-width: 40%; line-height: 1.1; overflow-wrap: normal }
+.layout .panel > .row:not(.wide) { grid-area: phase; gap: 6px }
+.layout #phase { font-size: 19px; line-height: 1 }
+#odds { min-width: 0; max-width: 45% }
+.layout .panel #spin, .layout .panel #auto {
+  height: 100%;
+  padding: 3px 5px;
+  margin: 0;
+  line-height: 1;
+}
+.layout .panel #spin { grid-area: spin; font-size: 19px }
+.layout .panel #auto { grid-area: play; font-size: 16px }
+.film .panel #spin:disabled + .wide #auto { grid-column: 4 / -1 }
+.options { grid-area: options; gap: 4px; margin: 0; flex-wrap: wrap; justify-content: flex-start }
+.options label { white-space: nowrap }
+#clicks { grid-area: sound }
+#speed { grid-area: speed }
+.actions { grid-area: actions; gap: var(--gap); margin: 0 }
+.actions button { padding-inline: 4px }
+
+.layout .stage {
+  grid-area: stage;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  background: #101a29;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  container-type: size;
+}
+.stage > div:last-child { min-width: 0 }
+.stage .wheel {
+  width: min(100%, calc(100cqh - 54px));
+  max-width: none;
+  margin: 0 auto;
+}
+.wheel::before {
+  border-top-width: clamp(14px, 8cqh, 24px);
+  border-inline-width: 10px;
+  left: calc(50% - 10px);
+}
+.layout .panel #title { font-size: clamp(17px, 7cqw, 24px); line-height: 1.05; text-wrap: balance }
+.layout .panel #detail { font-size: 13px; line-height: 1.15; margin: 2px 0 0; overflow-wrap: anywhere }
+.layout .panel .stage #duel, .layout .panel .stage.showDice #duel { width: 100%; margin: 0; min-height: 0; gap: 5px }
+.layout .stage .team { padding: 5px 7px; border-left-width: 4px }
+.layout .stage .team .row { gap: 4px }
+.layout .stage .team .row + .row { margin-top: 2px }
+.layout #duel .team b { font-size: clamp(14px, 6cqw, 20px); line-height: 1.05; letter-spacing: .2px }
+.layout #duel .team strong { font-size: 23px; line-height: 1; white-space: nowrap }
+.layout #duel .team :is(.badge, img) { width: 26px; height: 26px; flex: none }
+.score .dice { gap: 5px }
+.layout .stage .cube { --edge: clamp(26px, min(17cqh, 16.5cqw), 54px) }
+.stage .cube, .stage .side { padding: calc(var(--edge) * .12) }
+.math { font-size: clamp(15px, 6.3cqw, 21px); line-height: 1 }
+.math small { font-size: 10px; font-weight: normal }
+.corner { top: 6px; left: 6px }
+.north { top: 5px; right: 5px; font-size: 12px; line-height: 1 }
+.tools { bottom: 6px; right: 6px }
+.tools button { font-size: 21px; height: 34px; padding: 0 }
+.note { font-size: 13px; padding: 4px 7px; bottom: 6px; left: 6px; max-width: calc(100% - 58px) }
+.film .note { max-width: calc(100% - 12px) }
+
+@media (max-width: 700px) {
+  body { column-gap: 5px }
+  .stats b { font-size: 20px }
+  header button { padding-inline: 4px }
+  #seasonBar > *, .layout :is(#clicks, #speed) { padding-inline: 5px }
+  .options { display: grid; font-size: 12px }
+}
+@media (max-width: 680px) {
+  body:not(.film) h1 { display: none }
+  body:not(.film) .top { justify-content: center }
+}
+@media (max-width: 590px) {
+  body { --gap: 5px }
+  header > .row { grid-row: 3; grid-column: 3 / -1; justify-content: flex-end; margin-top: 6px }
+  .brand { grid-row: 3; grid-column: 1 / 3; margin-top: 6px }
+  .brand b { display: block; font-size: 14px }
+  body:not(.film) main .top { grid-column: 1 / 3 }
+  main #seasonBar { grid-column: 3 / -1 }
+  .layout .options { grid-column: 1 / 4; grid-row: 5; display: flex; justify-content: space-around }
+  .layout #clicks { grid-column: 1 / 3 }
+  .layout #speed { grid-column: 3 }
+  .layout .news { font-size: 14px }
+  .stats, .film .stats { gap: 6px }
+}
+@media (max-height: 355px) {
+  body { --gap: 5px; --bar: 38px; --button: 36px }
+  .layout .panel #spin { min-height: 0 }
+  .layout .stage { padding-block: 5px; gap: 3px }
+  #announce:not(.upset) h2 { font-size: 28px }
+  #announce.matchIntro .four > div { padding-block: 3px }
+  #announce.matchIntro .badge, #announce.matchIntro .badge img { width: 38px; height: 38px }
+}
+@container (max-height: 218px) {
+  .layout .stage .team { padding: 3px 5px }
+  .layout #duel .team :is(.badge, img) { width: 22px; height: 22px }
+  .layout #duel .team strong { font-size: 20px }
+  .layout #duel .team b { font-size: 15px }
+  .layout .panel #title { font-size: 18px }
+  .layout .panel #detail { font-size: 12px }
+}
+@container (max-height: 200px) {
+  .layout .panel .stage.showDice #duel { gap: 3px }
+  .layout .stage .score { padding-block: 2px }
+  .layout .stage .score .row + .row { margin-top: 0 }
+  .layout #duel .score b { font-size: 14px; letter-spacing: 0 }
+  .layout #duel .score strong { font-size: 18px }
+  .layout #duel .score :is(.badge, img) { width: 18px; height: 18px }
+  .layout .stage .cube { --edge: clamp(24px, 15cqh, 30px) }
+  .layout .panel #title { font-size: 17px }
+  .math { font-size: 14px }
+  .math small { margin-top: 0 }
+}
