@@ -445,6 +445,7 @@ function frameLand(teams,padding,border){
  return [(left+right-w)/2,(top+bottom-h)/2,w,h]
 }
 async function glide(dest,ms){
+ if(skipVisuals())return
  const aspect=(atlas.clientWidth||1)/(atlas.clientHeight||1)
  const fitted=Math.max(dest[3],dest[2]/aspect)
  dest=[dest[0]+(dest[2]-fitted*aspect)/2,dest[1]+(dest[3]-fitted)/2,fitted*aspect,fitted]
@@ -513,9 +514,9 @@ async function glide(dest,ms){
    const k=board.width/w
    ink.clearRect(0,0,board.width,board.height)
    ink.drawImage(raster,(source[0]-last[0])*k,(source[1]-last[1])*k,source[2]*k,source[3]*k)
-   if(t===1)done();else requestAnimationFrame(step)
+   if(t===1)done();else visualFrame(step)
   }
-  requestAnimationFrame(step)
+  visualFrame(step)
  })
  }finally{
   moving=false;selection.style.visibility=byId('pins').style.visibility=''
@@ -525,6 +526,7 @@ async function glide(dest,ms){
 }
 async function drawNeighbor(a,list){
  const order=sequence(list),all=[a,...list]
+ if(skipVisuals())return order.at(-1)
  focus=all;map()
  duel.innerHTML=team(a)
  info.textContent=T[a].n+' · Finding opponent…'
@@ -541,6 +543,7 @@ async function drawNeighbor(a,list){
  marker.innerHTML=outline(a,'#ffca43')
  await glide(frameLand(all,1.38),760)
  for(let k=0;k<order.length;k++){
+  if(skipVisuals())return order.at(-1)
   const i=order[k],last=k===order.length-1
   marker.innerHTML=outline(a,'#ffca43')+outline(i,'#ff4654')
   duel.innerHTML=team(a)+'<em>VS</em>'+team(i)
@@ -596,13 +599,15 @@ async function tumble(slot,value){
  slot.setAttribute('aria-label','Rolling')
  slot.innerHTML='<span class="solid">'+solid(value)+'</span>'
  const body=slot.firstElementChild
- if(body.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(body.animate&&!skipVisuals()&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   const frames=[
    [0,0,-345,215,-20,.62],[.34,-10,-156,100,14,.77],
    [.68,0,-26,19,-6,.84],[.82,-4,8,-5,2,.94],[1,0,0,0,0,1]
   ].map(([offset,y,x,r,z,k])=>({offset,transform:'translateZ(-'+(slot.offsetWidth/2)+'px) translateY('+y+'px) scale3d('+[k,k,k].join(',')+') rotateX('+x+'deg) rotateY('+r+'deg) rotateZ('+z+'deg)'}))
   const roll=body.animate(frames,{duration:500/+speed.value,easing:'cubic-bezier(.2,.28,.42,1)',fill:'forwards'})
-  await roll.finished.catch(()=>{})
+  const finish=()=>roll.cancel()
+  pendingVisuals.add(finish)
+  try{await roll.finished.catch(()=>{})}finally{pendingVisuals.delete(finish)}
  }else await wait(500)
  cue('die',.28/Math.sqrt(+speed.value))
  slot.innerHTML=pips(value)
@@ -627,7 +632,77 @@ async function rollDice(a,b,h){
  }
  await overtime(h,cards)
 }
-const wait=ms=>new Promise(r=>setTimeout(r,ms/+speed.value))
+// Hidden tabs may receive neither animation frames nor timely timers. Finish
+// the in-flight draw exactly once, then simulate only the battles due by time.
+const pendingVisuals=new Set()
+let away=null,frozen=false
+function skipVisuals(){return playing&&(document.hidden||frozen)}
+function visualFrame(fn){
+ const id=requestAnimationFrame(t=>{pendingVisuals.delete(finish);fn(t)})
+ function finish(){cancelAnimationFrame(id);pendingVisuals.delete(finish);fn(Infinity)}
+ pendingVisuals.add(finish)
+}
+function wait(ms){
+ if(skipVisuals())return Promise.resolve()
+ return new Promise(resolve=>{
+  const id=setTimeout(finish,ms/+speed.value)
+  function finish(){clearTimeout(id);pendingVisuals.delete(finish);resolve()}
+  pendingVisuals.add(finish)
+ })
+}
+function startAway(){
+ if(away||!skipVisuals()||alive.length<2)return
+ clearTimeout(timer)
+ const interval=17000/+speed.value
+ away={interval,next:Date.now()+interval,count:0,initial:historyList.length}
+ for(const finish of [...pendingVisuals])finish()
+ if(!busy)advanceAway()
+}
+function advanceAway(){
+ if(!away||busy)return
+ clearTimeout(timer)
+ const now=Date.now(),before=away.count
+ while(playing&&alive.length>1&&away.next<=now){
+  const a=pick(alive),adjacent=new Set()
+  for(const i of groups[a])for(const j of T[i].adj)if(owner[j]!==a)adjacent.add(owner[j])
+  const h=battle(a,pick([...adjacent]),odds.value!=='fair')
+  const gain=award(h)
+  if(odds.value==='dynamic')h.gain=gain
+  historyList.push(h)
+  for(const i of groups[h.l]){owner[i]=h.w;groups[h.w].push(i)}
+  groups[h.l]=[]
+  alive.splice(alive.indexOf(h.l),1)
+  away.count++
+  away.next+=away.interval+(h.ot.length*3440+(alive.length===4?1900:0))/+speed.value
+ }
+ if(before!==away.count)storeSetting(key,historyList)
+ if(skipVisuals()&&alive.length>1){
+  timer=setTimeout(advanceAway,Math.max(1,away.next-Date.now()))
+  return
+ }
+ const count=historyList.length-away.initial
+ away=null
+ if(count){
+  clearAnnouncement();focus=[];home();update()
+  duel.replaceChildren();duel.hidden=true;duel.parentElement.classList.remove('showDice')
+  wheel.hidden=false;draw()
+  phase.textContent='Auto play'
+  title.textContent=count+' BATTLE'+(count===1?'':'S')+' WHILE AWAY'
+  detail.textContent=alive.length+' teams remaining'
+  inspect(historyList.at(-1).w)
+  if(alive.length===1){champion();return}
+  if(alive.length===4)finalFour()
+ }
+ if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)startAway()
+ else if(away)advanceAway()
+})
+
+document.addEventListener('freeze',()=>{frozen=true;startAway()})
+document.addEventListener('resume',()=>{frozen=false;if(away)advanceAway()})
+
 function invasion(w,l){
  const from=placement(w),lost=placement(l),cells=groups[l]
  const to=placement(w,groups[w].concat(cells).sort((a,b)=>a-b))
@@ -644,6 +719,7 @@ function invasion(w,l){
  return {from,to,cells,origin,radius}
 }
 async function capture(w,l){
+ if(skipVisuals())return
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const {from,to,cells,origin:[cx,cy],radius}=invasion(w,l)
  const [x,y]=from.center,[tx,ty]=to.center
@@ -672,9 +748,9 @@ async function capture(w,l){
    }
    winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${size/100})`)
    if(t>.65)fadeLayer.style.opacity=ease((t-.65)/.35)
-   if(t<1)requestAnimationFrame(frame);else resolve()
+   if(t<1)visualFrame(frame);else resolve()
   }
-  requestAnimationFrame(frame)
+  visualFrame(frame)
  })
  }finally{
   activePair=[];fadeLayer?.remove();fadeLayer=null;mapNodes.emblems.replaceChildren();repaint()
@@ -701,14 +777,15 @@ function spinWheel(ix){
     lastClick=now
    }
    previous=sector
-   if(t<1)requestAnimationFrame(frame)
+   if(t<1)visualFrame(frame)
    else{tick(true);resolve()}
   }
-  requestAnimationFrame(frame)
+  visualFrame(frame)
  })
 }
 async function play(){
  if(busy||alive.length<2)return
+ if(skipVisuals()){startAway();return}
  clearAnnouncement()
  duel.hidden=true
  duel.replaceChildren()
@@ -749,10 +826,11 @@ async function play(){
  if(alive.length===1){champion();confetti()}
  else{
   if(alive.length===4)finalFour()
-  if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
+  if(away)advanceAway()
+  else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
 }
-function champion(){playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].n+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(odds.value==='dynamic'?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
+function champion(){away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].n+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(odds.value==='dynamic'?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
 auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
