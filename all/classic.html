@@ -1,4 +1,23 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>All-Sports Imperialism • RUS</title>
+<!-- Use the RUS site's GA4 property without loading the football navigation. -->
+<script>
+(function () {
+  if (window.__RUS_GA_CONFIGURED__ || location.hostname !== 'ruralutahsports.com') return;
+  const id = 'G-VB4Y6BRN9M';
+  window.__RUS_GA_CONFIGURED__ = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  if (!document.querySelector('script[data-rus-ga="' + id + '"]')) {
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.dataset.rusGa = id;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+})();
+</script>
 <meta property="og:title" content="RUS All-Sports Imperialism"><meta property="og:description" content="3,130 teams. One champion. Pick your leagues and battle for the map."><meta property="og:image" content="https://ruralutahsports.com/all/RUSlogoNew.png">
 <style>
 @font-face{font-family:B;src:url(b.ttf)}
