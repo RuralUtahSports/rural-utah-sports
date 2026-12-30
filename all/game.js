@@ -28,11 +28,6 @@ T.forEach((t,i)=>{
  t.l||="marks/"+i+".webp"
  t.tag=t.abbr
 })
-// Paint the state and province boundaries above team borders, below battle effects and logos.
-const statePath=counties.map(c=>shape(c.p)).join('')
-const stateLines='<g id="stateLines" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
- '<path d="'+statePath+'" stroke="#0b1524" stroke-width="3.3" vector-effect="non-scaling-stroke"/>'+
- '<path d="'+statePath+'" stroke="#ffd166" stroke-width="1.65" vector-effect="non-scaling-stroke"/></g>'
 const countyText=counties.map(c=>'<text x="'+c.a[0]+'" y="'+c.a[1]+'" font-family="B" font-size="'+Math.min(25,c.r*3.3/c.n.length)+'" text-anchor="middle" fill="white" paint-order="stroke" stroke="#091525" stroke-width="4">'+c.n+'</text>').join('')
 function toggleNames(){
    names=!names;document.getElementById('names').textContent=names?'Team view':'County view'
@@ -42,8 +37,7 @@ function toggleNames(){
   }
   function showCounties(){
    if(!mapNodes)return
-   const on=names||view[2]<545
-   byId('countyMesh').style.display=on?'':'none'
+   repaint()
    mapNodes.labels.style.display=names&&view[2]>520?'':'none'
    mapNodes.emblems.style.display=names?'none':''
    const labels=byId('localCounties')
@@ -108,76 +102,155 @@ function placement(i,cells=groups[i]){
   let cx=x-(side+1)/2,cy=y-(side+1)/2,score=side-.62*Math.hypot(cx-sx/count,cy-sy/count)
   if(score>best){best=score;result={center:[x0+cx*unit,y0+cy*unit],size:Math.min(230,side*unit*.83)}}
  }
+ if(cache.size>=4096)cache.delete(cache.keys().next().value)
  cache.set(id,result);return result
 }
-// Keep the image nodes mounted across draws, zooms and ownership changes.
+// Static territory artwork is separate from the SVG selection and battle effects.
+const board=document.createElement('canvas'),ink=board.getContext('2d')
+board.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+atlas.before(board)
+function geometry(parts,d){
+ let x=Infinity,y=Infinity,u=-Infinity,v=-Infinity
+ for(const ring of parts)for(const [a,b] of ring){
+  x=Math.min(x,a);y=Math.min(y,b);u=Math.max(u,a);v=Math.max(v,b)
+ }
+ return {x,y,u,v,path:new Path2D(d)}
+}
+const regions=T.map(t=>geometry(t.parts,t.path))
+const states=counties.map(c=>{
+ const g=geometry(c.p,shape(c.p))
+ g.coarse=new Path2D(shape(c.p.map(r=>{
+  let last=r[0]
+  return r.filter((p,i)=>{
+   if(!i||i===r.length-1||Math.abs(p[0]-last[0])+Math.abs(p[1]-last[1])>1.2){last=p;return true}
+   return false
+  })
+ })))
+ return g
+})
+const districts=countyData.map(row=>geometry([row[3].match(/-?[\d.]+,-?[\d.]+/g).map(p=>p.split(',').map(Number))],row[3]))
 
-let mapNodes
+const pictures=new Map()
+let paintedView=null,boardReady=false,mapNodes,paintFrame=0,moving=false,activePair=[],fadeLayer
+function repaint(){
+ if(!paintFrame)paintFrame=requestAnimationFrame(()=>{
+  paintFrame=0
+  if(!moving){paint(board,view);if(fadeLayer)paint(fadeLayer,view,true)}
+ })
+}
+function picture(i){
+ if(!pictures.has(i)){
+  const image=new Image()
+  image.onload=repaint;image.src=T[i].l
+  pictures.set(i,image)
+ }
+ return pictures.get(i)
+}
+function paint(canvas,box,bright=false){
+ const W=atlas.clientWidth,H=atlas.clientHeight
+ if(!W||!H)return
+ if(canvas===board){boardReady=true;paintedView=box}
+ const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2200000/(W*H)))
+ const width=Math.round(W*ratio),height=Math.round(H*ratio)
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+ const c=canvas.getContext('2d'),[x,y,w,h]=box,k=Math.min(W/w,H/h)
+ const cx=x+w/2,cy=y+h/2,dx=W/(2*k),dy=H/(2*k)
+ const visible=r=>r.x<=cx+dx&&r.u>=cx-dx&&r.y<=cy+dy&&r.v>=cy-dy
+ const alpha=i=>!bright&&focus.length&&!focus.includes(i)?.41:1
+ c.resetTransform();c.clearRect(0,0,width,height)
+ c.save();c.scale(width/W,height/H);c.translate(W/2,H/2);c.scale(k,k);c.translate(-cx,-cy)
+ c.lineWidth=.09
+ for(let i=0;i<regions.length;i++){
+  const r=regions[i];if(!visible(r))continue
+  c.globalAlpha=alpha(owner[i]);c.fillStyle=c.strokeStyle=mapColor(owner[i])
+  c.fill(r.path);c.stroke(r.path)
+ }
+ c.globalAlpha=1;c.lineJoin=c.lineCap='round'
+ if(names||w<545){
+  c.lineWidth=.65/k;c.setLineDash([3/k,3/k]);c.strokeStyle='#ffffff94'
+  for(const r of districts)if(visible(r))c.stroke(r.path)
+  c.setLineDash([])
+ }
+ const national=w>700
+ const lines=['','']
+ for(const [a,b,p] of frontiers)if(owner[a]!==owner[b]&&visible(regions[a])){
+  lines[+similarColors(owner[a],owner[b])]+=p
+ }
+ const paths=lines.map(d=>new Path2D(d))
+ function outline(path,color,size){c.strokeStyle=color;c.lineWidth=size/k;c.stroke(path)}
+ for(let j=0;j<2;j++)outline(paths[j],'#091320',national?1:j?3.5:2.35)
+ for(let j=0;j<2;j++)outline(paths[j],'#fffdf5',national?.55:j?1.65:1.05)
+ for(const r of states)if(visible(r)){
+  outline(national?r.coarse:r.path,'#0b1524',national?1.85:3.3)
+  outline(national?r.coarse:r.path,'#ffd166',national?.95:1.65)
+ }
+ if(!names)for(const i of alive){
+  if(activePair.includes(i))continue
+  const {center:[a,b],size}=placement(i)
+  if(Math.abs(a-cx)>dx+size||Math.abs(b-cy)>dy+size||size*k<=2.8&&!focus.includes(i)&&i!==king)continue
+  const img=picture(i)
+  c.save();c.globalAlpha=alpha(i);c.translate(a,b);c.scale(size/100,size/100)
+  if(wins[i]>=3)for(const [path,color] of mapNodes.flame){c.fillStyle=color;c.fill(path)}
+  if(img.complete&&img.naturalWidth){
+   const factor=100/Math.max(img.naturalWidth,img.naturalHeight),u=img.naturalWidth*factor,v=img.naturalHeight*factor
+   c.drawImage(img,-u/2,-v/2,u,v)
+  }
+  else{c.font='68px B';c.textAlign='center';c.fillStyle='white';c.fillText(T[i].tag,0,21,104)}
+  if(i===king){c.fillStyle='#ffca38';c.strokeStyle='#43220a';c.lineWidth=3;c.fill(mapNodes.crown);c.stroke(mapNodes.crown)}
+  c.restore()
+ }
+ c.restore()
+}
+function territoryAt(e){
+ const r=atlas.getBoundingClientRect(),[x,y,w,h]=view,k=Math.min(r.width/w,r.height/h)
+ const a=x+w/2+(e.clientX-r.left-r.width/2)/k,b=y+h/2+(e.clientY-r.top-r.height/2)/k
+ for(let i=regions.length-1;i>=0;i--){
+  const q=regions[i]
+  if(q.x<=a&&q.u>=a&&q.y<=b&&q.v>=b&&ink.isPointInPath(q.path,a,b))return i
+ }
+ return null
+}
 function initMap(){
  atlas.classList.toggle('dense',expanded)
- const landShapes=T.map((t,i)=>`<g data-i="${i}"><path d="${t.path}" stroke-width=".09"/></g>`).join('')
- const emblems=T.map((t,i)=>`<g data-logo="${i}"><g>
+ const emblem=(t,i)=>`<g data-logo="${i}"><g>
   <g class="streak" display="none"><path fill="#ff6124" stroke="#561608" stroke-width="2" d="M-36 37Q-66 21 -50 -24L-40 -12Q-47 -43 -24 -57Q-26 -32 -4 -25Q25 -34 23 -62Q53 -38 42 -12L53 -26Q66 16 35 37Z"/><path fill="#ffcf42" d="M-35 32Q-55 12 -44 -10L-33 4Q-42 -15 -25 -31Q-7 -12 10 -17L31 -35L34 5L47 -14Q51 15 32 33Z"/></g>
   <text display="none"  x="0" y="21" text-anchor="middle" font-family="B" font-size="68" stroke="#07111d" stroke-width="9" paint-order="stroke" fill="white">${t.tag}</text>
   <image x="-50" y="-50" width="100" height="100" onerror="this.previousElementSibling.removeAttribute('display');this.remove()" style="filter:${t.n==="ALA"?"none":"drop-shadow(0 1px 1px #0009)"}"/>
   <path class="crown" display="none" fill="#ffca38" stroke="#43220a" stroke-linejoin="round" stroke-width="3" d="M-26 -43L-33 -67L-13 -57L0 -76L13 -57L33 -67L26 -43Z M-25 -38H25"/>
- </g></g>`).join('')
- atlas.innerHTML=landShapes+`<g pointer-events="none"><path id="countyMesh" d="${countyData.map(row=>row[3]).join('')}" fill="none" stroke="#ffffff94" stroke-width=".65" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/><g id="internal" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>${stateLines}<g id="effects"></g><g id="countyLabels">${countyText}</g><g id="localCounties" font-family="B" fill="white" stroke="#071423" paint-order="stroke" text-anchor="middle"></g><g id="emblems">${emblems}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
- mapNodes={land:atlas.querySelectorAll('[data-i]'),logos:atlas.querySelectorAll('[data-logo]'),effects:atlas.querySelector('#effects'),internal:atlas.querySelector('#internal'),labels:atlas.querySelector('#countyLabels'),emblems:atlas.querySelector('#emblems')}
+ </g></g>`
+ atlas.innerHTML=`<g pointer-events="none"><g id="effects"></g><g id="countyLabels">${countyText}</g><g id="localCounties" font-family="B" fill="white" stroke="#071423" paint-order="stroke" text-anchor="middle"></g><g id="emblems">${emblem(T[0],0)}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
+ const get=id=>atlas.querySelector('#'+id)
+ mapNodes={effects:get('effects'),labels:get('countyLabels'),emblems:get('emblems'),emblem,
+  flame:[...atlas.querySelectorAll('.streak path')].map(p=>[new Path2D(p.getAttribute('d')),p.getAttribute('fill')]),
+  crown:new Path2D(atlas.querySelector('.crown').getAttribute('d'))}
+ mapNodes.emblems.replaceChildren()
+ new ResizeObserver(repaint).observe(atlas)
 }
 function map(){
  if(!mapNodes)initMap()
- showPins()
- const nodes=mapNodes
- nodes.effects.replaceChildren()
- showCounties()
- nodes.emblems.style.display=names?'none':''
- T.forEach((t,i)=>{
-  const j=owner[i],color=mapColor(j),opacity=focus.length&&!focus.includes(j)?.41:1
-  const cell=nodes.land[i],logo=nodes.logos[i]
-  const state=[j,color,opacity,king===i,wins[i]>=3,groups[i].length].join(':')
-  if(cell.lastState===state)return
-  cell.lastState=state
-  cell.setAttribute('opacity',opacity)
-  cell.setAttribute('fill',color)
-  cell.setAttribute('stroke',color)
-  logo.style.display=i===j?'':'none'
-  logo.querySelector('.crown').setAttribute('display',king===i?'inline':'none')
-  logo.querySelector('.streak').setAttribute('display',wins[i]>=3?'inline':'none')
-  if(i!==j)return
-  const {size,center:[x,y]}=placement(i)
-  logo.firstElementChild.removeAttribute('clip-path')
-  logo.removeAttribute('transform');logo.at=[x,y,size]
-  logo.setAttribute('opacity',opacity)
-  logo.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${size/100})`)
- })
- refreshBadges()
- const ownership=owner.join(',')
- if(nodes.ownership!==ownership){
-  nodes.ownership=ownership
-  const paths=boundaryPaths(owner)
-  nodes.internal.innerHTML=['#091320','#fffdf5'].map((color,k)=>paths.map((d,m)=>{
-   if(!d)return ''
-   return '<path d="'+d+'" vector-effect="non-scaling-stroke" stroke="'+color+'" stroke-width="'+(k?(m?1.65:1.05):(m?3.5:2.35))+'"/>'
-  }).join('')).join('')
- }
+ for(const i of pictures.keys())if(i!==owner[i])pictures.delete(i)
+ mapNodes.effects.replaceChildren()
+ mapNodes.emblems.replaceChildren()
+ showPins();showCounties()
 }
-function refreshBadges(){
- if(!mapNodes||names)return
- const [x,y,w,h]=view,scale=Math.max(w/(atlas.clientWidth||400),h/(atlas.clientHeight||320))
- const hw=scale*atlas.clientWidth*.65,hh=scale*atlas.clientHeight*.65
- for(const i of alive){
-  const logo=mapNodes.logos[i]
-  if(!logo.at)continue
-  const [a,b,size]=logo.at
-  const visible=(size>scale*2.8&&Math.abs(x+w/2-a)<hw+size&&Math.abs(y+h/2-b)<hh+size)||focus.includes(i)||i===king
-  if(logo.visible===visible)continue
-  logo.visible=visible
-  logo.style.visibility=visible?'visible':'hidden'
-  if(visible&&!logo.loaded){logo.querySelector('image')?.setAttribute('href',T[i].l);logo.loaded=true}
- }
+function setView(v){
+ view=v;atlas.setAttribute('viewBox',v.join(' '));showPins();showCounties()
+ atlas.classList.toggle('national',v[2]>700)
 }
-function setView(v){view=v;atlas.setAttribute('viewBox',v.join(' '));showPins();showCounties();atlas.classList.toggle('national',v[2]>700);refreshBadges()}
+function preparePair(pair){
+ activePair=pair
+ mapNodes.emblems.innerHTML=pair.map(i=>mapNodes.emblem(T[i],i)).join('')
+ for(const el of mapNodes.emblems.children){
+  const i=+el.dataset.logo,{center:[x,y],size}=placement(i)
+  el.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${size/100})`)
+  el.querySelector('image').setAttribute('href',T[i].l)
+  if(king===i)el.querySelector('.crown').removeAttribute('display')
+  if(wins[i]>=3)el.querySelector('.streak').removeAttribute('display')
+ }
+ paint(board,view)
+ fadeLayer=document.createElement('canvas');fadeLayer.style.cssText=board.style.cssText
+ fadeLayer.style.opacity=0;board.after(fadeLayer);paint(fadeLayer,view,true)
+}
 function home(){setView([-140,-385,2050,1440])}
 function zoom(k){let [x,y,w,h]=view;k=Math.max(w/2200,Math.min(w/1.5,k));setView([x+w*(1-1/k)/2,y+h*(1-1/k)/2,w/k,h/k])}
 function inspect(i){let j=owner[i];info.textContent=[T[i].county,...T[i].extra.slice(0,2)].join(' + ')+' · '+(i==j?'':T[i].n+' → ')+T[j].n+' · '+T[j].g+' · '+groups[j].length+' held · '+share(j)+' of map area · '+wins[j]+'W'}
@@ -198,7 +271,7 @@ atlas.onpointerdown=e=>{
  if(pointers.size>=2||e.button!==0)return
  atlas.setPointerCapture(e.pointerId)
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
- anchorGesture(pointers.size===1?e.target.closest('[data-i]')?.dataset.i:null)
+ anchorGesture(pointers.size===1?territoryAt(e):null)
 }
 atlas.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return
@@ -375,11 +448,57 @@ async function glide(dest,ms){
  const aspect=(atlas.clientWidth||1)/(atlas.clientHeight||1)
  const fitted=Math.max(dest[3],dest[2]/aspect)
  dest=[dest[0]+(dest[2]-fitted*aspect)/2,dest[1]+(dest[3]-fitted)/2,fitted*aspect,fitted]
- const from=view,dt=ms/+speed.value,start=performance.now()
+ const from=view,dt=ms/+speed.value
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setView(dest);return}
  // The previous view may be letterboxed. Match its visible footprint first.
  const ratio=dest[2]/dest[3],height=Math.max(from[3],from[2]/ratio)
  const x=from[0]+from[2]/2,y=from[1]+from[3]/2
+ // Resample a bounded bitmap between detail levels. Only rebuild when scale doubles.
+ if(Math.abs(height-dest[3])<.001&&Math.abs(x-dest[0]-dest[2]/2)<.001&&Math.abs(y-dest[1]-dest[3]/2)<.001){setView(dest);return}
+ const raster=document.createElement('canvas')
+ const overview=height>=dest[3]?[x-height*ratio/2,y-height/2,height*ratio,height]:dest
+ // Zoom out in stages too, so the close-up never starts as a tiny crop of the US.
+ function nextBox(h){
+  if(height>=dest[3])return overview
+  const target=Math.min(h*2.2,dest[3]),p=(height-target)/(height-dest[3])
+  return [x+(dest[0]+dest[2]/2-x)*p-target*ratio/2,y+(dest[1]+dest[3]/2-y)*p-target/2,target*ratio,target]
+ }
+ let source=nextBox(height)
+ moving=true
+ const selection=mapNodes.effects
+ selection.style.visibility='hidden';byId('pins').style.visibility='hidden'
+ mapNodes.labels.style.visibility=byId('localCounties').style.visibility='hidden'
+ function snapshot(box){
+  source=box
+  // The national layer is already on screen after the spin. Reuse it instead of
+  // re-stroking thousands of borders at the start of the opponent draw.
+  if(box===overview&&height>=dest[3]&&paintedView===from&&from[2]>700){
+   raster.width=board.width;raster.height=board.height
+   const copy=raster.getContext('2d')
+   copy.globalAlpha=focus.length?.48:1
+   copy.drawImage(board,0,0);copy.globalAlpha=1
+   if(focus.length){
+    const k=raster.width/box[2]
+    copy.save();copy.scale(k,k);copy.translate(-box[0],-box[1])
+    const clip=new Path2D(focus.flatMap(i=>groups[i].map(j=>T[j].path)).join(''))
+    copy.clip(clip);copy.resetTransform();copy.drawImage(board,0,0);copy.restore()
+   }
+  }else paint(raster,box)
+  const c=raster.getContext('2d'),k=raster.width/box[2]
+  c.save();c.scale(k,k);c.translate(-box[0],-box[1])
+  for(const el of selection.querySelectorAll('path')){
+   const path=new Path2D(el.getAttribute('d'))
+   if(el.getAttribute('fill')==='none'){
+    c.strokeStyle=el.getAttribute('stroke');c.lineWidth=2.6*box[2]/atlas.clientWidth;c.stroke(path)
+   }else{c.globalAlpha=.16;c.fillStyle=el.getAttribute('fill');c.fill(path);c.globalAlpha=1}
+  }
+  c.restore()
+ }
+ try{
+ if(!boardReady)paint(board,from)
+ snapshot(source)
+ paintedView=null
+ const start=performance.now()
  let last=from
  await new Promise(done=>{
   function step(now){
@@ -388,11 +507,21 @@ async function glide(dest,ms){
    const h=height*(dest[3]/height)**f,w=h*ratio
    const pan=Math.abs(height-dest[3])<.001?f:(height-h)/(height-dest[3])
    last=t===1?dest:[x+(dest[0]+dest[2]/2-x)*pan-w/2,y+(dest[1]+dest[3]/2-y)*pan-h/2,w,h]
-   setView(last)
+   view=last
+   if(height>dest[3]&&source[2]>w*(source[2]>700?4:2.2))snapshot(last)
+   else if(source[2]<w*.999)snapshot(nextBox(h))
+   const k=board.width/w
+   ink.clearRect(0,0,board.width,board.height)
+   ink.drawImage(raster,(source[0]-last[0])*k,(source[1]-last[1])*k,source[2]*k,source[3]*k)
    if(t===1)done();else requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
  })
+ }finally{
+  moving=false;selection.style.visibility=byId('pins').style.visibility=''
+  mapNodes.labels.style.visibility=byId('localCounties').style.visibility=''
+  raster.width=0;setView(view)
+ }
 }
 async function drawNeighbor(a,list){
  const order=sequence(list),all=[a,...list]
@@ -519,8 +648,9 @@ async function capture(w,l){
  const {from,to,cells,origin:[cx,cy],radius}=invasion(w,l)
  const [x,y]=from.center,[tx,ty]=to.center
  const layer=mapNodes.effects
- const winner=mapNodes.logos[w].firstElementChild,loser=mapNodes.logos[l]
- const dimmed=atlas.querySelectorAll('g[opacity=".41"],g[opacity="0.41"]')
+ try{
+ preparePair([w,l])
+ const winner=mapNodes.emblems.firstElementChild.firstElementChild,loser=mapNodes.emblems.lastElementChild
  const c=mapColor(w)
  layer.insertAdjacentHTML('afterbegin','<defs><radialGradient id="wave" gradientUnits="userSpaceOnUse" cx="'+cx+'" cy="'+cy+'" r=".01"><stop offset="0" stop-color="'+c+'"/><stop offset=".86" stop-color="'+c+'"/><stop offset=".93" stop-color="#ffd976" stop-opacity=".85"/><stop offset="1" stop-color="#fff3ae" stop-opacity="0"/></radialGradient></defs><path fill="url(#wave)" d="'+cells.map(i=>T[i].path).join('')+'"/>')
  const wave=layer.querySelector('#wave')
@@ -541,27 +671,32 @@ async function capture(w,l){
     cue('move',Math.max(.46,duration*(.98-t)/1000))
    }
    winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${size/100})`)
-   if(t>.65)for(const el of dimmed)el.setAttribute('opacity',.41+.59*ease((t-.65)/.35))
+   if(t>.65)fadeLayer.style.opacity=ease((t-.65)/.35)
    if(t<1)requestAnimationFrame(frame);else resolve()
   }
   requestAnimationFrame(frame)
  })
+ }finally{
+  activePair=[];fadeLayer?.remove();fadeLayer=null;mapNodes.emblems.replaceChildren();repaint()
+ }
 }
 
 function spinWheel(ix){
  const start=performance.now(),duration=2000/+speed.value
  const n=alive.length,travel=5*n-ix
- draw();let previous=0,lastClick=-Infinity
+ draw();let previous=null,lastClick=-Infinity
  return new Promise(resolve=>{
   function frame(now){
    const t=Math.max(0,Math.min(1,(now-start)/duration)),v=1-(1-t)**3
    const sector=Math.round(-travel*v)
    disk.style.transform='rotate('+((pi*10-ix*2*pi/n)*v)+'rad)'
    const candidate=alive[(sector%n+n)%n]
+   if(sector!==previous||t===1||previous===null){
    title.textContent=T[candidate].n
    if(n>=140)byId('hub').style.backgroundImage='url('+T[candidate].l+')'
+   }
    // Sample actual crossings so a crowded wheel never sounds like a buzz.
-   if(sector!==previous && now-lastClick>=45+90*t*t && now-start<duration-55){
+   if(sector!==(previous??0) && now-lastClick>=45+90*t*t && now-start<duration-55){
     tick(false)
     lastClick=now
    }
@@ -580,7 +715,7 @@ async function play(){
  duel.parentElement.classList.remove('showDice')
  title.textContent='TEAM DRAW'
  detail.textContent='Selecting attacker'
- enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';glide([-140,-385,2050,1440],680);focus=[];map();draw();wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
+ enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';glide([-140,-385,2050,1440],680);focus=[];map();wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
  let ix=rand(alive.length),a=alive[ix]
  await spinWheel(ix)
  const b=await drawNeighbor(a,neighbors(a)),h=battle(a,b,odds.value!=='fair')
