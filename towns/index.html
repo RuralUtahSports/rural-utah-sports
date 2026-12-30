@@ -220,7 +220,7 @@ footer a{color:inherit}
 <h3>All-time leaderboard</h3><p id=recordNote></p>
 <div class=scroll><table><thead><tr><th>Town</th><th>Titles</th><th>Avg. finish</th><th>W–L</th><th>Peak land</th></tr></thead><tbody id=careerRows></tbody></table></div>
 <p>Records include completed games for this map in this browser. Peak land is the biggest share of the map held at any point.</p></dialog>
-<dialog id=rules><h2>Last town standing</h2><p>The wheel draws a surviving town at random. Each bordering opponent has an equal chance to defend. Roll three dice each. The higher adjusted total takes the loser’s entire territory. Ties go to a one-die tiebreaker without bonuses.</p><p><b>Population + Elo</b> starts towns of 2,500 at 1,500 Elo. Every tenfold increase in population adds 90 points. Win a battle and your rating goes up. An even matchup earns 32 points and an upset earns more. Conquered populations don’t stack.</p><p>Each 100-point advantage adds 5% to the stronger town’s roll and takes 5% off the other roll, up to 25% either way. Fixed population keeps starting ratings. Equal odds ignores ratings. The optional defender bonus adds 5% in any mode.</p><p>County borders divide Utah. Each town starts with the area nearest its Census location within its primary county. Shares measure map area including water. Morgan County has one municipality, so Morgan plays statewide only. Each map saves separately.</p>
+<dialog id=rules><h2>Last town standing</h2><p>The wheel draws a surviving town at random. Each bordering opponent has an equal chance to defend. Roll three dice each. The higher adjusted total takes the loser’s entire territory. Ties go to a one-die tiebreaker without bonuses.</p><p><b>Population + Elo</b> starts towns of 2,500 at 1,500 Elo. Every tenfold increase in population adds 90 points. Win a battle and your rating goes up. An even matchup earns 32 points and an upset earns more. Conquered populations don’t stack.</p><p>Each 100-point advantage adds 5% to the stronger town’s roll and takes 5% off the other roll, up to 25% either way. Fixed population keeps starting ratings. Equal odds ignores ratings. The optional defender bonus adds 5% in any mode.</p><p>Gold lines mark counties. White lines separate rival towns. Each town starts with the area nearest its Census location within its primary county. Shares measure map area including water. Morgan County has one municipality, so Morgan plays statewide only. Each map saves separately.</p>
 <p>Selected rivalry games get a special introduction. Each time you beat a team, you avenge the towns it eliminated directly. Giant Killer tracks the least likely underdog win. Most Dominant counts direct wins.</p>
 <p>Cinematic mode hides extra controls for recording. Tap Exit or press Escape to return. Open Stats &amp; sims for records and season projections.</p><p>Each starting territory counts as one, regardless of size. Drag to pan, pinch with two fingers or use + and − to zoom, or tap a town in the standings to locate it. Progress saves on this device.</p><button onclick="rules.close()">Got it</button></dialog>
 <dialog id=restart><h2>Start a new game?</h2><p>This resets only the current map. Completed seasons stay in your all-time records.</p><div class=row><button onclick="restart.close()">Cancel</button><button id=newSeason>New game</button></div></dialog>
@@ -412,13 +412,17 @@ function replayFrame(){
   const path=mapPaths[i]
   c.fillStyle=c.strokeStyle=mapColor(v);c.lineWidth=1;c.fill(path);c.stroke(path)
  })
- c.strokeStyle='#ffffff76';c.lineWidth=1.4;c.setLineDash([8,6])
- for(const path of countyPaths)c.stroke(path)
+
+
  c.setLineDash([]);c.lineCap=c.lineJoin='round'
  const outlines=boundaryPaths(owners).map(d=>new Path2D(d))
  for(const [color,width] of [['#091320',4.7],['#fffdf5',2.1]]){
   c.strokeStyle=color
   outlines.forEach((path,k)=>{c.lineWidth=width*(k?1.5:1);c.stroke(path)})
+ }
+ for(const [color,width] of [['#091320',6.2],['#ffce62',3.3]]){
+  c.strokeStyle=color;c.lineWidth=width
+  for(const path of countyPaths)c.stroke(path)
  }
  for(const i of ids)if(groupsHere[i].length){
   const {center:[x,y],size}=placement(i,groupsHere[i])
@@ -492,8 +496,11 @@ async function makeGraphic(){
  c.save();c.translate(313,240);c.scale(.59,.59)
  c.fillStyle=team.c;c.strokeStyle=team.c;c.lineWidth=3
  for(const t of T){const path=new Path2D(t.path);c.fill(path);c.stroke(path)}
- c.strokeStyle='#ffffff80';c.lineWidth=2
- for(const county of counties)c.stroke(new Path2D(shape(county.p)))
+ c.lineJoin='round'
+ for(const [color,width] of [['#091320',5],['#ffce62',2.7]]){
+  c.strokeStyle=color;c.lineWidth=width;c.stroke(new Path2D(countyOutline))
+ }
+
  c.restore()
  c.save();c.shadowColor='#0009';c.shadowBlur=20
  if(img.naturalWidth){
@@ -950,7 +957,9 @@ T.forEach((t,i)=>{
 
 
 })
-const countyLines=counties.map(c=>'<path d="'+shape(c.p)+'" stroke-linejoin="round" fill="none" stroke="#ffffff80" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>').join('')
+// One continuous gold line above town borders, with a dark edge on light fills.
+const countyOutline=counties.map(c=>shape(c.p)).join('')
+const countyLines='<g fill="none" stroke-linejoin="round">'+[['#091320',3.1],['#ffce62',1.65]].map(([color,width])=>'<path d="'+countyOutline+'" stroke="'+color+'" stroke-width="'+width+'" vector-effect="non-scaling-stroke"/>').join('')+'</g>'
 const countyText=counties.map(c=>'<text x="'+c.a[0]+'" y="'+c.a[1]+'" font-family="B" font-size="'+Math.min(25,c.r*3.3/c.n.length)+'" text-anchor="middle" fill="white" paint-order="stroke" stroke="#091525" stroke-width="4">'+c.n+'</text>').join('')
 function toggleNames(){names=!names;document.getElementById('names').textContent=names?'Town shields':'County names';map()}
 function update(){
@@ -1018,7 +1027,7 @@ function initMap(){
   <text class="town-label" text-anchor="middle" font-family="B" y="74" font-size="23" fill="white" stroke="#07111d" stroke-width="6" paint-order="stroke" textLength="${Math.min(165,t.n.length*11)}" lengthAdjust="spacingAndGlyphs">${t.n}</text>
   <path class="crown" display="none" fill="#ffca38" stroke="#43220a" stroke-linejoin="round" stroke-width="3" d="M-26 -43L-33 -67L-13 -57L0 -76L13 -57L33 -67L26 -43Z M-25 -38H25"/>
  </g></g>`).join('')
- atlas.innerHTML=landShapes+`<g pointer-events="none">${countyLines}<g id="internal" fill="none" stroke-linejoin="round" stroke-linecap="round"></g><g id="effects"></g><g id="countyLabels">${countyText}</g><g id="emblems">${emblems}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
+ atlas.innerHTML=landShapes+`<g pointer-events="none"><g id="internal" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>${countyLines}<g id="effects"></g><g id="countyLabels">${countyText}</g><g id="emblems">${emblems}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
  mapNodes={land:atlas.querySelectorAll('[data-i]'),logos:atlas.querySelectorAll('[data-logo]'),effects:atlas.querySelector('#effects'),internal:atlas.querySelector('#internal'),labels:atlas.querySelector('#countyLabels'),emblems:atlas.querySelector('#emblems')}
 }
 function map(){
