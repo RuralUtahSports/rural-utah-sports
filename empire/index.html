@@ -43,6 +43,13 @@
 .side:nth-child(4){transform:rotateY(180deg) translateZ(var(--depth));background:#ffc450}
 .side:nth-child(5){transform:rotateY(-90deg) translateZ(var(--depth));background:#ffd477}
 .side:nth-child(6){transform:rotateX(-90deg) translateZ(var(--depth));background:#ce9131}
+
+.score .cube:not(.blank):not(.rolling),.score .cube .side{
+ background:linear-gradient(150deg,#ffffff1a,transparent 48%,#0002),var(--die);
+ box-shadow:inset 0 0 0 1.5px #ffffffa6,inset 0 -3px #0004,0 2px 4px #0005
+}
+.score .cube .side{box-shadow:inset 0 0 0 1.5px #ffffff9c,inset 0 -2px #0004}
+.score .cube i{background:var(--pip);box-shadow:var(--pip-ring)}
 .cube.blank{background:#07121e66;box-shadow:inset 0 0 0 1px #ffffff40}
 .math{text-align:right;font:23px B;white-space:nowrap}
 .math small{display:block;letter-spacing:0;color:#d4dfed;margin-top:2px}
@@ -1129,10 +1136,24 @@ function solid(value){
  const [right,top]=[[2,3],[6,3],[2,6],[2,1],[1,3],[5,3]][value-1]
  return [value,right,top,7-value,7-right,7-top].map(n=>'<span class="side">'+pips(n)+'</span>').join('')
 }
+const schoolPips={"ALTA":"#141414","ALTAMONT":"#f5f5f5","AMERICAN LEADERSHIP":"#ffd046","BEN LOMOND":"#8a1228","BINGHAM":"#ffd046","BONNEVILLE":"#c8102e","BRIGHTON":"#ffd046","CANYON VIEW":"#111820","CARBON":"#c6cbd1","CEDAR":"#ffd046","COPPER HILLS":"#ff782c","CORNER CANYON":"#c6cbd1","COTTONWOOD":"#171717","CRIMSON CLIFFS":"#c8102e","CYPRUS":"#ffd046","DAVIS":"#ffd046","DESERET PEAK":"#111820","DESERT HILLS":"#171717","EAST":"#c6cbd1","EMERY":"#171717","ENTERPRISE":"#ffd046","FARMINGTON":"#c6cbd1","FREMONT":"#c6cbd1","GRAND":"#171717","GRANGER":"#c8102e","HERRIMAN":"#c8102e","HIGHLAND":"#ffd046","HUNTER":"#c6cbd1","HURRICANE":"#171717","JUAB":"#ffd061","JUAN DIEGO":"#68dbd5","JUDGE MEMORIAL":"#ffd046","KANAB":"#ffd046","KEARNS":"#ffd046","LAYTON":"#a7d1f4","LEHI":"#c6cbd1","LOGAN":"#f3cc6b","LONE PEAK":"#cfb87c","MAESER PREP":"#111820","MANTI":"#f5f5f5","MILFORD":"#ff4a4e","MONTICELLO":"#171717","MONUMENT VALLEY":"#ffd45d","MOUNTAIN RIDGE":"#c6cbd1","MOUNTAIN VIEW":"#ffd046","MURRAY":"#171717","NORTH SANPETE":"#c6cbd1","NORTH SEVIER":"#c8102e","NORTH SUMMIT":"#ffd564","NORTHRIDGE":"#d4d7dc","OGDEN":"#ff852b","OREM":"#ffd046","PARK CITY":"#141414","PAROWAN":"#ffd046","PINNACLE":"#bc90eb","PIUTE":"#dc1c24","PROVIDENCE HALL":"#c4c7cc","RIDGELINE":"#84ba4b","RIVERTON":"#c6cbd1","ROCKWELL":"#ffd046","ROY":"#ffca49","SALEM HILLS":"#c6cbd1","SAN JUAN":"#ffd046","SKY VIEW":"#111820","SKYLINE":"#ffd046","SKYRIDGE":"#171717","SPANISH FORK":"#c8102e","SPRINGVILLE":"#c8102e","STANSBURY":"#c6cbd1","SUMMIT ACADEMY":"#e9bf5b","SYRACUSE":"#c6cbd1","TAYLORSVILLE":"#ffd046","TELOS":"#111820","TIMPANOGOS":"#00a984","TIMPVIEW":"#ff782c","TINTIC":"#d4d9e2","TOOELE":"#c6cbd1","UMA-HILLFIELD":"#00a984","UNION":"#171717","USDB":"#ff782c","WASATCH":"#ffca49","WATERFORD":"#907848","WEBER":"#141414","WEST":"#141414","WEST FIELD":"#171717","WEST JORDAN":"#69a9f5","WESTLAKE":"#ffd046","WHITEHORSE":"#171717","WOODS CROSS":"#c8102e","WASATCH ACADEMY":"#141414","ALA":"#ffd046","CEDAR CITY":"#ffd046","MONUMENT VAL":"#ffd046","SAINT JOSEPH":"#ffca49","ST. JOSEPH":"#ffca49"}
+function schoolDice(i){
+ const team=T[i],face=mapColor(i)
+ let dots=schoolPips[team.n]||'#ffffff'
+ if(!basketball){
+  dots=({ALTA:'#b7192d','WEST JORDAN':'#151515',HIGHLAND:'#191919','DESERT HILLS':'#191919',MILFORD:'#161616',OGDEN:'#171717',ROY:'#191919',WASATCH:'#191919','DESERET PEAK':'#191919'})[team.n]||dots
+ }else{
+  dots=({'CRIMSON CLIFFS':'#10284c',HERRIMAN:'#10284c','WEST JORDAN':'#69a9f5',COTTONWOOD:'#ffd046','DESERT HILLS':'#e9bd55',GRANGER:'#a9d6f4',MILFORD:'#ff4a4e','SPANISH FORK':'#d4d7dc',MURRAY:'#ff942b','WEST FIELD':'#ffc490',SKYRIDGE:'#ff923b','NORTH SEVIER':'#d4d7dc',SPRINGVILLE:'#ffffff'})[team.n]||dots
+ }
+ const lum=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b}
+ const f=lum(face),d=lum(dots),low=(Math.max(f,d)+.05)/(Math.min(f,d)+.05)<3
+ const rim=low?(f<.18?'#fff':'#090e18'):'#0003'
+ return '--die:'+face+';--pip:'+dots+';--pip-ring:0 0 0 '+(low?'1.25px ':'0.5px ')+rim
+}
 function scoreCard(i,r){
  const t=T[i]
  const boxes='<span class="cube blank" role="img" aria-label="Waiting"></span>'.repeat(3)
- return '<div class="team score" style="--c:'+t.c+'"><div class=row>'+badge(i)+'<b>'+t.n+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
+ return '<div class="team score" style="--c:'+t.c+';'+schoolDice(i)+'"><div class=row>'+badge(i)+'<b>'+t.n+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
 }
 async function tumble(slot,value){
  slot.className='cube rolling'
