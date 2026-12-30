@@ -589,10 +589,18 @@ function solid(value){
  const [right,top]=[[2,3],[6,3],[2,6],[2,1],[1,3],[5,3]][value-1]
  return [value,right,top,7-value,7-right,7-top].map(n=>'<span class="side">'+pips(n)+'</span>').join('')
 }
+// Pick the higher contrast pip color for the team's sRGB background.
+function pipColor(color){
+ const [r,g,b]=color.slice(1).match(/../g).map(hex=>{
+  const v=parseInt(hex,16)/255
+  return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+ })
+ return .2126*r+.7152*g+.0722*b>.179?'#000':'#fff'
+}
 function scoreCard(i,r){
  const t=T[i]
  const boxes='<span class="cube blank" role="img" aria-label="Waiting"></span>'.repeat(3)
- return '<div class="team score" style="--c:'+t.c+'"><div class=row>'+badge(i)+'<b>'+t.n+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
+ return '<div class="team score" style="--c:'+t.c+';--pips:'+pipColor(t.c)+'"><div class=row>'+badge(i)+'<b>'+t.n+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
 }
 async function tumble(slot,value){
  slot.className='cube rolling'

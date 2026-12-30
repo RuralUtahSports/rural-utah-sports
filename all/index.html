@@ -16,16 +16,16 @@
 .score .row+.row{margin-top:6px}
 .score .dice{display:flex;gap:7px;font-size:0}
 .cube{--edge:clamp(42px,13vw,58px);width:var(--edge);height:var(--edge);flex:none}
-.cube,.side{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;background:#fffef4;border-radius:18%;padding:clamp(5px,1.6vw,7px);box-shadow:inset 0 -3px #bcc5ce,0 2px 4px #0004}
-.cube i{width:74%;aspect-ratio:1;border-radius:50%;background:#101c2d}
+.cube,.side{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;background:var(--c,#fffef4);border-radius:18%;padding:clamp(5px,1.6vw,7px);box-shadow:inset 0 0 0 1px #ffffff70,inset 0 3px #ffffff30,inset 0 -4px #0004,0 3px 5px #0005}
+.cube i{width:74%;aspect-ratio:1;border-radius:50%;background:var(--pips,#101c2d)}
 .cube.rolling{display:block;position:relative;perspective:460px;background:transparent;box-shadow:none;padding:0;z-index:1}
 .solid{display:block;position:absolute;inset:0;transform-style:preserve-3d;will-change:transform;--depth:calc(var(--edge) / 2)}
-.side{position:absolute;inset:0;backface-visibility:hidden;transform:translateZ(var(--depth));border-radius:12%;box-shadow:inset 0 -2px #0002}
-.side:nth-child(2){transform:rotateY(90deg) translateZ(var(--depth));background:#e7ac39}
-.side:nth-child(3){transform:rotateX(90deg) translateZ(var(--depth));background:#ffdf8e}
-.side:nth-child(4){transform:rotateY(180deg) translateZ(var(--depth));background:#ffc450}
-.side:nth-child(5){transform:rotateY(-90deg) translateZ(var(--depth));background:#ffd477}
-.side:nth-child(6){transform:rotateX(-90deg) translateZ(var(--depth));background:#ce9131}
+.side{position:absolute;inset:0;backface-visibility:hidden;transform:translateZ(var(--depth));border-radius:12%;box-shadow:inset 0 0 0 1px #ffffff66,inset 0 -3px #0004}
+.side:nth-child(2){transform:rotateY(90deg) translateZ(var(--depth));box-shadow:inset 0 0 0 1px #ffffff66,inset 0 0 0 100px #0002}
+.side:nth-child(3){transform:rotateX(90deg) translateZ(var(--depth));box-shadow:inset 0 0 0 1px #ffffff66,inset 0 0 0 100px #fff2}
+.side:nth-child(4){transform:rotateY(180deg) translateZ(var(--depth));box-shadow:inset 0 0 0 1px #ffffff66,inset 0 0 0 100px #0001}
+.side:nth-child(5){transform:rotateY(-90deg) translateZ(var(--depth));box-shadow:inset 0 0 0 1px #ffffff66,inset 0 0 0 100px #fff1}
+.side:nth-child(6){transform:rotateX(-90deg) translateZ(var(--depth));box-shadow:inset 0 0 0 1px #ffffff66,inset 0 0 0 100px #0003}
 .cube.blank{background:#07121e66;box-shadow:inset 0 0 0 1px #ffffff40}
 .math{text-align:right;font:23px B;white-space:nowrap}
 .math small{display:block;letter-spacing:0;color:#d4dfed;margin-top:2px}
@@ -72,4 +72,4 @@
 <p>Selected rivalry games get a special introduction. Each time you beat a team, you avenge the teams it eliminated directly. Giant Killer tracks the least likely underdog win. Most Dominant counts direct wins.</p>
 <p>Cinematic mode hides extra controls for recording. Tap Exit or press Escape to return. Open Stats &amp; sims for records and season projections.</p><p>Each starting territory counts as one, regardless of size. Drag to pan, pinch with two fingers or use + and − to zoom, or tap a team in the standings to locate it. Progress saves on this device.</p><button onclick="rules.close()">Got it</button></dialog>
 <dialog id=restart><h2>Start a new game?</h2><p>This resets only the selected game. Completed seasons stay in your all-time records.</p><div class=row><button onclick="restart.close()">Cancel</button><button id=newSeason>New game</button></div></dialog>
-<script src="roster.js"></script><script src="icons0.js"></script><script src="icons1.js"></script><script src="icons2.js"></script><script src="icons3.js"></script><script src="icons4.js"></script><script src="icons5.js"></script><script src="national.js?v=campus1"></script><script src="states.js"></script><script src="counties.js"></script><script src="field.js?v=campus1"></script><script src="frontiers.js"></script><script src="extras.js?v=borders1"></script><script src="season.js?v=campus1"></script><script src="game.js?v=away1"></script></html>
+<script src="roster.js"></script><script src="icons0.js"></script><script src="icons1.js"></script><script src="icons2.js"></script><script src="icons3.js"></script><script src="icons4.js"></script><script src="icons5.js"></script><script src="national.js?v=campus1"></script><script src="states.js"></script><script src="counties.js"></script><script src="field.js?v=campus1"></script><script src="frontiers.js"></script><script src="extras.js?v=borders1"></script><script src="season.js?v=campus1"></script><script src="game.js?v=teamdice1"></script></html>
