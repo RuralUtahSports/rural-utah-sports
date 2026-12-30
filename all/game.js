@@ -9,8 +9,17 @@ try{
  const saved=localStorage.getItem(modeKey)
  if(['dynamic','elo','fair'].includes(saved))odds.value=saved
 }catch{}
-function award({w,l}){
- const delta=eloChange(liveElo[w],liveElo[l])
+// Recover the old point changes even for games played in fixed or fair mode.
+for(const h of historyList){
+ if(Number.isInteger(h.eloDelta))break
+ h.eloDelta=h.gain??eloChange(previousSeeds[h.w],previousSeeds[h.l])
+ previousSeeds[h.w]+=h.eloDelta
+ previousSeeds[h.l]-=h.eloDelta
+}
+function award(h){
+ const delta=h.eloDelta??eloChange(liveElo[h.w],liveElo[h.l])
+ h.eloDelta=delta
+ const {w,l}=h
  liveElo[w]+=delta
  liveElo[l]-=delta
  return delta
@@ -66,7 +75,14 @@ function standings(){
   const stats=[T[i].g,...(isD1?[]:[T[i].state]),groups[i].length+' held',wins[i]+'W']
   if(currentStats.avenged[i])stats.push(currentStats.avenged[i]+' avenged')
   if(odds.value==='dynamic')stats.push('Elo '+liveElo[i]+(liveElo[i]===baseElo[i]?'':' ('+(liveElo[i]>baseElo[i]?'+':'')+(liveElo[i]-baseElo[i])+')'))
-  return '<button class="line rank" onclick="locate('+i+')">'+badge(i)+'<span>'+T[i].n+(i===king?' 👑':'')+(wins[i]>=3&&area[i]?' 🔥':'')+'<small class=rating>'+stats.join(' · ')+'</small></span><strong>'+(area[i]?share(i):'OUT')+'</strong></button>'
+  if(odds.value==='elo')stats.push('Elo '+baseElo[i])
+  if(T[i].pro&&odds.value!=='fair'){
+   const {value,seats,pct,years}=T[i].pro
+   if(pct!=null)stats.push((pct*100).toFixed(1)+'% wins ('+years+' yr)')
+   stats.push(seats.toLocaleString('en-US')+' seats')
+   if(value!=null)stats.push('$'+(value>=1000?value/1000+'B':value+'M'))
+  }
+  return '<button class="line rank" onclick="locate('+i+')">'+badge(i)+'<span>'+T[i].n+(i===king?' 👑':'')+'<small class=rating>'+stats.join(' · ')+'</small></span><strong>'+(area[i]?share(i):'OUT')+'</strong></button>'
  }).join('')||'<p>No teams found</p>'
  if(results.length>rankLimit)ranks.insertAdjacentHTML('beforeend','<button onclick="rankLimit+=100;standings()">Show more teams</button>')
 }
@@ -190,7 +206,6 @@ function paint(canvas,box,bright=false){
   if(Math.abs(a-cx)>dx+size||Math.abs(b-cy)>dy+size||size*k<=2.8&&!focus.includes(i)&&i!==king)continue
   const img=picture(i)
   c.save();c.globalAlpha=alpha(i);c.translate(a,b);c.scale(size/100,size/100)
-  if(wins[i]>=3)for(const [path,color] of mapNodes.flame){c.fillStyle=color;c.fill(path)}
   if(img.complete&&img.naturalWidth){
    const factor=100/Math.max(img.naturalWidth,img.naturalHeight),u=img.naturalWidth*factor,v=img.naturalHeight*factor
    c.drawImage(img,-u/2,-v/2,u,v)
@@ -213,7 +228,6 @@ function territoryAt(e){
 function initMap(){
  atlas.classList.toggle('dense',expanded)
  const emblem=(t,i)=>`<g data-logo="${i}"><g>
-  <g class="streak" display="none"><path fill="#ff6124" stroke="#561608" stroke-width="2" d="M-36 37Q-66 21 -50 -24L-40 -12Q-47 -43 -24 -57Q-26 -32 -4 -25Q25 -34 23 -62Q53 -38 42 -12L53 -26Q66 16 35 37Z"/><path fill="#ffcf42" d="M-35 32Q-55 12 -44 -10L-33 4Q-42 -15 -25 -31Q-7 -12 10 -17L31 -35L34 5L47 -14Q51 15 32 33Z"/></g>
   <text display="none"  x="0" y="21" text-anchor="middle" font-family="B" font-size="68" stroke="#07111d" stroke-width="9" paint-order="stroke" fill="white">${t.tag}</text>
   <image x="-50" y="-50" width="100" height="100" onerror="this.previousElementSibling.removeAttribute('display');this.remove()" style="filter:${t.n==="ALA"?"none":"drop-shadow(0 1px 1px #0009)"}"/>
   <path class="crown" display="none" fill="#ffca38" stroke="#43220a" stroke-linejoin="round" stroke-width="3" d="M-26 -43L-33 -67L-13 -57L0 -76L13 -57L33 -67L26 -43Z M-25 -38H25"/>
@@ -221,7 +235,6 @@ function initMap(){
  atlas.innerHTML=`<g pointer-events="none"><g id="effects"></g><g id="countyLabels">${countyText}</g><g id="localCounties" font-family="B" fill="white" stroke="#071423" paint-order="stroke" text-anchor="middle"></g><g id="emblems">${emblem(T[0],0)}</g><g id="pins" stroke="#fff" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"><path d="${roster.map(i=>'M'+T[i].x+' '+T[i].y+'h.001').join('')}"/></g></g>`
  const get=id=>atlas.querySelector('#'+id)
  mapNodes={effects:get('effects'),labels:get('countyLabels'),emblems:get('emblems'),emblem,
-  flame:[...atlas.querySelectorAll('.streak path')].map(p=>[new Path2D(p.getAttribute('d')),p.getAttribute('fill')]),
   crown:new Path2D(atlas.querySelector('.crown').getAttribute('d'))}
  mapNodes.emblems.replaceChildren()
  new ResizeObserver(repaint).observe(atlas)
@@ -245,7 +258,6 @@ function preparePair(pair){
   el.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${size/100})`)
   el.querySelector('image').setAttribute('href',T[i].l)
   if(king===i)el.querySelector('.crown').removeAttribute('display')
-  if(wins[i]>=3)el.querySelector('.streak').removeAttribute('display')
  }
  paint(board,view)
  fadeLayer=document.createElement('canvas');fadeLayer.style.cssText=board.style.cssText
