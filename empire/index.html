@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Utah Football &amp; Basketball Imperialism | Rural Utah Sports</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Utah Football &amp; Basketball Imperialism | Rural Utah Sports</title><link rel="canonical" href="https://ruralutahsports.com/empire/"><meta property="og:url" content="https://ruralutahsports.com/empire/">
 <script>
 (function () {
   if (window.__RUS_GA_CONFIGURED__ || location.hostname !== 'ruralutahsports.com') return;
@@ -727,7 +727,160 @@ function ticker(){
  else text.animate([{opacity:0,transform:'translateX(22px)'},{opacity:1,transform:'none'}],{duration:380})
 }
 </script>
-<script>const T=teams,ids=T.map((_,i)=>i),key='rusGame1'+sportKey+(division==='Statewide'?'':'-'+division),ctx=disk.getContext('2d'),pi=Math.PI,rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)]
+<script>// Shared school colors for the map, scorecards, wheel and dice.
+const schoolPalette={"ALA":["#c8102e","#ffffff"],
+"ALTA":["#171717","#c8102e"],
+"ALTAMONT":["#102448","#c8102e"],
+"AMERICAN FORK":["#c8102e","#171717"],
+"AMERICAN HERITAGE":["#c8102e","#ffffff"],
+"AMERICAN LEADERSHIP":["#c8102e","#ffffff"],
+"APA WEST VALLEY":["#102448","#a10e30"],
+"BEAR RIVER":["#c8102e","#ffffff"],
+"BEAVER":["#194aa5","#ffffff"],
+"BEN LOMOND":["#a6d5f5","#c8102e"],
+"BINGHAM":["#164587","#ffffff"],
+"BONNEVILLE":["#102448","#ffcc42"],
+"BOUNTIFUL":["#c8102e","#c7ced6"],
+"BOX ELDER":["#522781","#ffffff"],
+"BRIGHTON":["#102448","#ff782c"],
+"BRYCE VALLEY":["#00612e","#ffffff"],
+"CANYON VIEW":["#147884","#c7ced6"],
+"CARBON":["#015486","#ffffff"],
+"CEDAR":["#a61932","#ffcc42"],
+"CEDAR CITY":["#a61932","#ffcc42"],
+"CEDAR VALLEY":["#c8102e","#171717"],
+"CLEARFIELD":["#125331","#ffffff"],
+"COPPER HILLS":["#102448","#c7ced6"],
+"CORNER CANYON":["#102448","#c7ced6"],
+"COTTONWOOD":["#171717","#ffcc42"],
+"CRIMSON CLIFFS":["#c8102e","#102448"],
+"CYPRUS":["#194aa5","#ffcc42"],
+"DAVIS":["#4a3118","#ffcc42"],
+"DEER CREEK":["#102448","#c7ced6"],
+"DELTA":["#910e30","#ffffff"],
+"DESERET PEAK":["#c5aa70","#171717"],
+"DESERT HILLS":["#171717","#ffcc42"],
+"DIXIE":["#1646aa","#ffffff"],
+"DRAPER APA":["#c8102e","#ffffff"],
+"DUCHESNE":["#19164a","#ffffff"],
+"DUGWAY":["#641d29","#ffffff"],
+"EAST":["#c8102e","#ffffff"],
+"EMERY":["#f7bd22","#171717"],
+"ENTERPRISE":["#181d59","#ffcc42"],
+"ESCALANTE":["#b62416","#ffffff"],
+"FARMINGTON":["#086365","#c7ced6"],
+"FREEDOM PREP":["#c8102e","#ffffff"],
+"FREMONT":["#19478c","#c7ced6"],
+"GRAND":["#c8102e","#ffffff"],
+"GRANGER":["#ad1531","#a6d5f5"],
+"GRANTSVILLE":["#c41223","#ffffff"],
+"GREEN CANYON":["#125331","#c7ced6"],
+"GREEN RIVER":["#245440","#ffffff"],
+"GUNNISON VALLEY":["#033d79","#ffffff"],
+"HERRIMAN":["#c8102e","#cfb87c"],
+"HIGHLAND":["#171717","#ffffff"],
+"HILLCREST":["#125331","#ffffff"],
+"HUNTER":["#102448","#c7ced6"],
+"HURRICANE":["#c20f26","#171717"],
+"INTERMOUNTAIN CS":["#631529","#c7ced6"],
+"JORDAN":["#681e30","#c7ced6"],
+"JUAB":["#940b25","#ffcc42"],
+"JUAN DIEGO":["#082746","#68dbd5"],
+"JUDGE MEMORIAL":["#c8102e","#ffcc42"],
+"KANAB":["#c51f2e","#ffffff"],
+"KEARNS":["#125331","#ffcc42"],
+"LAYTON":["#102448","#a6d5f5"],
+"LAYTON CHRISTIAN":["#720e25","#c7ced6"],
+"LEHI":["#472068","#ffffff"],
+"LOGAN":["#991b32","#ffcc42"],
+"LONE PEAK":["#631c32","#cfb87c"],
+"MAESER PREP":["#d5a134","#102448"],
+"MANILA":["#c8102e","#ffffff"],
+"MANTI":["#c90000","#ffffff"],
+"MAPLE MOUNTAIN":["#641d30","#cfb87c"],
+"MERIT ACADEMY":["#102448","#81192e"],
+"MILFORD":["#c8102e","#171717"],
+"MILLARD":["#101754","#ffffff"],
+"MONTICELLO":["#e8620c","#171717"],
+"MONUMENT VAL":["#51277e","#ffcc42"],
+"MONUMENT VALLEY":["#51277e","#ffcc42"],
+"MORGAN":["#640b19","#ffffff"],
+"MOUNT VERNON":["#194aa5","#ffffff"],
+"MOUNTAIN CREST":["#102448","#ff782c"],
+"MOUNTAIN RIDGE":["#cc1832","#c7ced6"],
+"MOUNTAIN VALLEY":["#033a6e","#ffffff"],
+"MOUNTAIN VIEW":["#9b1731","#ffcc42"],
+"MURRAY":["#ef7117","#171717"],
+"NORTH SANPETE":["#eb2839","#ffffff"],
+"NORTH SEVIER":["#133966","#c8102e"],
+"NORTH SUMMIT":["#5d2e6f","#ffcc42"],
+"NORTHRIDGE":["#a31931","#c7ced6"],
+"OGDEN":["#ef7419","#171717"],
+"OLYMPUS":["#125331","#c7ced6"],
+"OREM":["#1345a1","#ffcc42"],
+"PANGUITCH":["#164aac","#ffffff"],
+"PARK CITY":["#c8102e","#ffffff"],
+"PAROWAN":["#194aa5","#ffcc42"],
+"PAYSON":["#125331","#c7ced6"],
+"PINE VIEW":["#681c2e","#171717"],
+"PINNACLE":["#171717","#bc90eb"],
+"PIUTE":["#a4d1ea","#dc1c24"],
+"PLEASANT GROVE":["#194aa5","#ffffff"],
+"PROVIDENCE HALL":["#102448","#c8102e"],
+"PROVO":["#114e2a","#ffffff"],
+"RICH":["#031c76","#c7ced6"],
+"RICHFIELD":["#173b9a","#ffffff"],
+"RIDGELINE":["#102448","#84ba4b"],
+"RIVERTON":["#40205f","#c7ced6"],
+"ROCKWELL":["#123e77","#ffcc42"],
+"ROWLAND HALL":["#00542e","#ffffff"],
+"ROY":["#171717","#ffcc42"],
+"SAINT JOSEPH":["#004b23","#ffcc42"],
+"SALEM HILLS":["#102448","#a6d5f5"],
+"SALT LAKE ACADEMY":["#102448","#ffffff"],
+"SAN JUAN":["#093870","#ffcc42"],
+"SKY VIEW":["#80b7de","#ffffff"],
+"SKYLINE":["#102448","#d8ae4c"],
+"SKYRIDGE":["#c44e16","#c4cbd0"],
+"SNOW CANYON":["#125331","#cfb87c"],
+"SOUTH SEVIER":["#b30928","#ffffff"],
+"SOUTH SUMMIT":["#005e39","#ffffff"],
+"SPANISH FORK":["#c8102e","#c7ced6"],
+"SPRINGVILLE":["#bf152b","#ffffff"],
+"ST. JOSEPH":["#004b23","#ffcc42"],
+"STANSBURY":["#214d9e","#c7ced6"],
+"SUMMIT ACADEMY":["#0d2442","#e9bf5b"],
+"SYRACUSE":["#11365c","#ffffff"],
+"TABIONA":["#521c5f","#ffffff"],
+"TAYLORSVILLE":["#17448a","#ffcc42"],
+"TELOS":["#102448","#ffcc42"],
+"TIMPANOGOS":["#102448","#68e635"],
+"TIMPVIEW":["#20276b","#ff782c"],
+"TINTIC":["#194aa5","#c7ced6"],
+"TOOELE":["#502185","#ffffff"],
+"UINTAH":["#c8102e","#ffffff"],
+"UMA-CAMP WILLIAMS":["#006539","#ffffff"],
+"UMA-HILLFIELD":["#13457c","#ffffff"],
+"UMA-LEHI":["#006539","#ffffff"],
+"UNION":["#f6bd20","#171717"],
+"USDB":["#233371","#ffffff"],
+"VALLEY":["#e4661c","#171717"],
+"VANGUARD":["#452475","#64a4ef"],
+"VIEWMONT":["#890d2e","#ffcc42"],
+"WASATCH":["#171717","#ffcc42"],
+"WASATCH ACADEMY":["#ed6419","#171717"],
+"WATER CANYON":["#194aa5","#ff782c"],
+"WATERFORD":["#102448","#ae3657"],
+"WAYNE":["#4c397a","#ffcc42"],
+"WEBER":["#c8102e","#171717"],
+"WENDOVER":["#00843d","#ffffff"],
+"WEST":["#c8102e","#171717"],
+"WEST FIELD":["#c3521c","#ffffff"],
+"WEST JORDAN":["#171717","#a6d5f5"],
+"WESTLAKE":["#102448","#a6d5f5"],
+"WHITEHORSE":["#eab91b","#171717"],
+"WOODS CROSS":["#052848","#c8102e"]}
+const T=teams,ids=T.map((_,i)=>i),key='rusGame1'+sportKey+(division==='Statewide'?'':'-'+division),ctx=disk.getContext('2d'),pi=Math.PI,rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)]
 let historyList=[],owner=startOwners.slice(),alive,groups,focus=[],busy=false,playing=false,view=[-145,-60,1060,1120],timer
 try{historyList=JSON.parse(localStorage.getItem(key))||[]}catch{}
 function transfer(w,l){owner=owner.map(x=>x===l?w:x)}
@@ -753,7 +906,7 @@ odds.onchange=()=>{
 const shape=a=>a.map(p=>'M'+p.join('L')+'Z').join('')
 let names=false
 T.forEach((t,i)=>{
- Object.assign(t,land[i]);t.path=shape(t.parts)
+ Object.assign(t,land[i]);[t.c,t.pip]=schoolPalette[t.n]||[t.c,"#ffffff"];t.path=shape(t.parts)
 
  if(!basketball)t.l=t.n==="ALA"?"marks/ala.svg":"marks/"+i+".webp"
  t.l=schoolImages[t.l]
@@ -1136,15 +1289,8 @@ function solid(value){
  const [right,top]=[[2,3],[6,3],[2,6],[2,1],[1,3],[5,3]][value-1]
  return [value,right,top,7-value,7-right,7-top].map(n=>'<span class="side">'+pips(n)+'</span>').join('')
 }
-const schoolPips={"ALTA":"#141414","ALTAMONT":"#f5f5f5","AMERICAN LEADERSHIP":"#ffd046","BEN LOMOND":"#8a1228","BINGHAM":"#ffd046","BONNEVILLE":"#c8102e","BRIGHTON":"#ffd046","CANYON VIEW":"#111820","CARBON":"#c6cbd1","CEDAR":"#ffd046","COPPER HILLS":"#ff782c","CORNER CANYON":"#c6cbd1","COTTONWOOD":"#171717","CRIMSON CLIFFS":"#c8102e","CYPRUS":"#ffd046","DAVIS":"#ffd046","DESERET PEAK":"#111820","DESERT HILLS":"#171717","EAST":"#c6cbd1","EMERY":"#171717","ENTERPRISE":"#ffd046","FARMINGTON":"#c6cbd1","FREMONT":"#c6cbd1","GRAND":"#171717","GRANGER":"#c8102e","HERRIMAN":"#c8102e","HIGHLAND":"#ffd046","HUNTER":"#c6cbd1","HURRICANE":"#171717","JUAB":"#ffd061","JUAN DIEGO":"#68dbd5","JUDGE MEMORIAL":"#ffd046","KANAB":"#ffd046","KEARNS":"#ffd046","LAYTON":"#a7d1f4","LEHI":"#c6cbd1","LOGAN":"#f3cc6b","LONE PEAK":"#cfb87c","MAESER PREP":"#111820","MANTI":"#f5f5f5","MILFORD":"#ff4a4e","MONTICELLO":"#171717","MONUMENT VALLEY":"#ffd45d","MOUNTAIN RIDGE":"#c6cbd1","MOUNTAIN VIEW":"#ffd046","MURRAY":"#171717","NORTH SANPETE":"#c6cbd1","NORTH SEVIER":"#c8102e","NORTH SUMMIT":"#ffd564","NORTHRIDGE":"#d4d7dc","OGDEN":"#ff852b","OREM":"#ffd046","PARK CITY":"#141414","PAROWAN":"#ffd046","PINNACLE":"#bc90eb","PIUTE":"#dc1c24","PROVIDENCE HALL":"#c4c7cc","RIDGELINE":"#84ba4b","RIVERTON":"#c6cbd1","ROCKWELL":"#ffd046","ROY":"#ffca49","SALEM HILLS":"#c6cbd1","SAN JUAN":"#ffd046","SKY VIEW":"#111820","SKYLINE":"#ffd046","SKYRIDGE":"#171717","SPANISH FORK":"#c8102e","SPRINGVILLE":"#c8102e","STANSBURY":"#c6cbd1","SUMMIT ACADEMY":"#e9bf5b","SYRACUSE":"#c6cbd1","TAYLORSVILLE":"#ffd046","TELOS":"#111820","TIMPANOGOS":"#00a984","TIMPVIEW":"#ff782c","TINTIC":"#d4d9e2","TOOELE":"#c6cbd1","UMA-HILLFIELD":"#00a984","UNION":"#171717","USDB":"#ff782c","WASATCH":"#ffca49","WATERFORD":"#907848","WEBER":"#141414","WEST":"#141414","WEST FIELD":"#171717","WEST JORDAN":"#69a9f5","WESTLAKE":"#ffd046","WHITEHORSE":"#171717","WOODS CROSS":"#c8102e","WASATCH ACADEMY":"#141414","ALA":"#ffd046","CEDAR CITY":"#ffd046","MONUMENT VAL":"#ffd046","SAINT JOSEPH":"#ffca49","ST. JOSEPH":"#ffca49"}
 function schoolDice(i){
- const team=T[i],face=mapColor(i)
- let dots=schoolPips[team.n]||'#ffffff'
- if(!basketball){
-  dots=({ALTA:'#b7192d','WEST JORDAN':'#151515',HIGHLAND:'#191919','DESERT HILLS':'#191919',MILFORD:'#161616',OGDEN:'#171717',ROY:'#191919',WASATCH:'#191919','DESERET PEAK':'#191919'})[team.n]||dots
- }else{
-  dots=({'CRIMSON CLIFFS':'#10284c',HERRIMAN:'#10284c','WEST JORDAN':'#69a9f5',COTTONWOOD:'#ffd046','DESERT HILLS':'#e9bd55',GRANGER:'#a9d6f4',MILFORD:'#ff4a4e','SPANISH FORK':'#d4d7dc',MURRAY:'#ff942b','WEST FIELD':'#ffc490',SKYRIDGE:'#ff923b','NORTH SEVIER':'#d4d7dc',SPRINGVILLE:'#ffffff'})[team.n]||dots
- }
+ const team=T[i],face=team.c,dots=team.pip
  const lum=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b}
  const f=lum(face),d=lum(dots),low=(Math.max(f,d)+.05)/(Math.min(f,d)+.05)<3
  const rim=low?(f<.18?'#fff':'#090e18'):'#0003'
