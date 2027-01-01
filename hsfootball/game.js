@@ -984,6 +984,103 @@ function schoolSprite(source,removeDark=false){
  for(let x=0;x<w;x++)perimeter.push(at(x,0),at(x,h-1))
  for(let y=1;y<h-1;y++)perimeter.push(at(0,y),at(w-1,y))
  // A transparent source may contain a white mascot touching the edge.
+ // Find solid backdrops by sampling the image boundary. Never key out a
+ // color globally: the same color may be used inside the school emblem.
+ function clearMatte(){
+  if(w<10||h<10)return false
+  let x0=4,x1=w+3,y0=4,y1=h+3
+  const solid=i=>d[i*4+3]>=225
+  const row=y=>{for(let x=x0;x<=x1;x++)if(solid(y*W+x))return true}
+  const col=x=>{for(let y=y0;y<=y1;y++)if(solid(y*W+x))return true}
+  while(y0<=y1&&!row(y0))y0++
+  while(y1>y0&&!row(y1))y1--
+  while(x0<=x1&&!col(x0))x0++
+  while(x1>x0&&!col(x1))x1--
+  if(x1-x0<9||y1-y0<9)return false
+  const ends=[y0*W+x0,y1*W+x0,y0*W+x1,y1*W+x1]
+  if(ends.filter(solid).length<3)return false
+  const border=[]
+  for(let x=x0;x<=x1;x++)border.push(y0*W+x,y1*W+x)
+  for(let y=y0+1;y<y1;y++)border.push(y*W+x0,y*W+x1)
+  let best=0,bg
+  for(const e of ends){
+   if(!solid(e))continue
+   const k=e*4,r=d[k],g=d[k+1],b=d[k+2]
+   const same=i=>solid(i)&&Math.max(Math.abs(d[i*4]-r),Math.abs(d[i*4+1]-g),Math.abs(d[i*4+2]-b))<=28
+   if(ends.filter(same).length<3)continue
+   const samples=border.filter(same)
+   if(samples.length>best){
+    best=samples.length
+    bg=[0,1,2].map(c=>samples.reduce((s,i)=>s+d[4*i+c],0)/best)
+   }
+  }
+  // Match both ends of a scanline for smooth vertical or horizontal gradients.
+  const gradient=best<border.length*.54
+  let shades,vertical
+  if(gradient){
+   function pairs(vertical){
+    const samples=[],first=vertical?y0:x0,last=vertical?y1:x1
+    let matches=0
+    for(let j=first;j<=last;j++){
+     const a=vertical?j*W+x0:y0*W+j,b=vertical?j*W+x1:y1*W+j
+     if(!solid(a)||!solid(b))continue
+     const shade=[0,1,2].map(c=>(d[4*a+c]+d[4*b+c])/2)
+     if(shade.some((v,c)=>Math.abs(v-d[4*a+c])>13))continue
+     samples[j]=shade;matches++
+    }
+    if(matches<(last-first+1)*.78||!samples[first]||!samples[last])return
+    let prev=first
+    for(let j=first+1;j<=last;j++)if(samples[j]){
+     if(samples[j].some((v,c)=>Math.abs(v-samples[prev][c])>10*(j-prev)))return
+     for(let k=prev+1;k<j;k++)samples[k]=samples[prev].map((v,c)=>v+(samples[j][c]-v)*(k-prev)/(j-prev))
+     prev=j
+    }
+    return samples
+   }
+   shades=pairs(true);vertical=!!shades
+   if(!shades)shades=pairs(false)
+   if(!shades)return false
+   bg=shades[vertical?y0:x0]
+  }
+  const [r,g,b]=bg,seen=new Uint8Array(W*H),stack=[]
+  function visit(i){
+   const k=4*i
+   if(seen[i]||d[k+3]<8)return
+   const shade=gradient?shades[vertical?Math.floor(i/W):i%W]:null
+   const dr=d[k]-(shade?shade[0]:r),dg=d[k+1]-(shade?shade[1]:g),db=d[k+2]-(shade?shade[2]:b)
+   if(Math.abs(.299*dr+.587*dg+.114*db)>26||Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))>49)return
+   seen[i]=1;stack.push(i)
+  }
+  border.forEach(visit)
+  let total=0
+  while(stack.length){
+   const i=stack.pop();total++
+   visit(i-1);visit(i+1);visit(i-W);visit(i+W)
+  }
+  const area=(x1-x0+1)*(y1-y0+1)
+  if(total<area*.085||total>area*.945)return false
+  // Reject thin rectangular frames or mostly blank images.
+  let ink=0,inside=0
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const i=y*W+x
+   if(!seen[i]&&solid(i))ink++
+   if(seen[i]&&x>x0+1&&x<x1-1&&y>y0+1&&y<y1-1)inside++
+  }
+  if(ink<area*.055||inside<area*.045)return false
+  // Avoid turning photographic textures into isolated bright dots.
+  let edge=0
+  for(let i=0;i<seen.length;i++)if(!seen[i]&&solid(i)){
+   if(seen[i-1]||seen[i+1]||seen[i-W]||seen[i+W])edge++
+  }
+  if(edge>area*.17||edge>ink*.60)return false
+  // Keep a fine rim of the original ink against the new light keyline.
+  for(let i=0;i<seen.length;i++)if(seen[i]){
+   const rim=(!seen[i-1]&&solid(i-1))||(!seen[i+1]&&solid(i+1))||
+     (!seen[i-W]&&solid(i-W))||(!seen[i+W]&&solid(i+W))
+   if(!rim)d[4*i+3]=0
+  }
+  return true
+ }
  if(removeDark){
   const outside=new Uint8Array(W*H),stack=[]
   function visit(i){
@@ -1023,6 +1120,8 @@ function schoolSprite(source,removeDark=false){
   let remaining=0
   for(let j=3;j<d.length;j+=4)if(d[j]>85)remaining++
   if(remaining<w*h*.035)return source.src
+ }else if(clearMatte()){
+  // Successfully cleared the connected background.
  }else if(corners.every(i=>d[4*i+3]>235))return source.src
  // A narrow light keyline and dark outer edge keep the mark visible on any turf.
  const radius=Math.max(1,Math.round(Math.max(w,h)/60))
