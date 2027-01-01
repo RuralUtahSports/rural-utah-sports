@@ -236,9 +236,16 @@ try{cfg=window.rusOpening;if(cfg.expanded){
 }else if(cfg.rows)fieldData=buildMap(cfg.rows);else if(cfg.ne)fieldData=buildMap(nebraska.filter(t=>!cfg.fmt||t.fmt===cfg.fmt));else if(cfg.both)fieldData=both()}catch(e){alert('Using the Utah pilot. '+e.message);cfg={};try{sessionStorage.removeItem(hsKey)}catch{}}
 const imported=!!fieldData
 const {teams,land,miles,counties,frontiers}=fieldData||pilot
+// Keep the original school identity and home state even after a capture.
+const showState=new Set(teams.map(t=>t.state)).size>1
 const nameCount=new Map()
-for(const t of teams)nameCount.set(t.n,1+(nameCount.get(t.n)||0))
-for(const t of teams)if(nameCount.get(t.n)>1)t.n+=' ('+t.state+(t.city?', '+t.city.toUpperCase():'')+')'
+const schoolKey=t=>t.state+'|'+t.n
+for(const t of teams)nameCount.set(schoolKey(t),1+(nameCount.get(schoolKey(t))||0))
+for(const t of teams){
+ const city=nameCount.get(schoolKey(t))>1&&t.city?' · '+t.city.toUpperCase():''
+ t.stateSuffix=showState&&t.state?' ('+t.state+')':''
+ t.displayName=t.n+city+t.stateSuffix
+}
 const countyData=counties.map(c=>[c.n,...c.a,'M'+c.p.map(p=>p.join('L')).join('ZM')+'Z',c.r*c.r])
 const roster=teams.map((_,i)=>i).filter(i=>!cfg.cls||teams[i].g===cfg.cls||cfg.cls===teams[i].fmt+'-man')
 const memberships=teams.map(()=>['Football']),level='HS'
@@ -341,7 +348,7 @@ function calculateStandings(){
  owner.forEach((v,i)=>area[v]+=miles[i])
  historyList.forEach(h=>wins[h.w]++)
  king=alive.reduce((a,b)=>area[a]>=area[b]?a:b)
- byId('leader').textContent='♛  '+T[king].n+'  ·  '+share(king)
+ byId('leader').textContent='♛  '+T[king].displayName+'  ·  '+share(king)
 }
 // Frequencies of sums 3–18, counting all 216 outcomes per team.
 const frequencies=[1,3,6,10,15,21,25,27,27,25,21,15,10,6,3,1]
@@ -372,7 +379,7 @@ function announce(heading,subtitle,body='',ms=1900){
 }
 function finalFour(){
  home()
- const lineup=alive.slice().sort((a,b)=>area[b]-area[a]).map(i=>'<div>'+badge(i)+'<b>'+T[i].n+'</b><em>'+share(i)+'</em></div>').join('')
+ const lineup=alive.slice().sort((a,b)=>area[b]-area[a]).map(i=>'<div>'+badge(i)+'<b>'+T[i].displayName+'</b><em>'+share(i)+'</em></div>').join('')
  announce('FINAL FOUR','Four teams. One champion.','<div class="four">'+lineup+'</div>',4000)
 }
 function confetti(){
@@ -413,7 +420,7 @@ function undoBattle(){
  auto.textContent='▶ Auto play';spin.textContent='Spin the wheel'
  duel.replaceChildren();duel.hidden=true;wheel.hidden=false;duel.parentElement.classList.remove('showDice')
  phase.textContent='Team draw';title.textContent='BATTLE UNDONE'
- detail.textContent=T[last.l].n+' restored'+(saved?'':' · Could not save on this device')
+ detail.textContent=T[last.l].displayName+' restored'+(saved?'':' · Could not save on this device')
  focus=[];home();update();draw();inspect(last.l)
 }
 let replayTimer,replayRunning=false
@@ -453,7 +460,7 @@ function replayFrame(){
   if(img?.naturalWidth)c.drawImage(img,x-size/2,y-size/2,size,size)
  }
  c.restore()
- byId('replayLabel').textContent=at?'#'+at+'  ·  '+T[latest.w].n+' def. '+T[latest.l].n:'Starting map'
+ byId('replayLabel').textContent=at?'#'+at+'  ·  '+T[latest.w].displayName+' def. '+T[latest.l].displayName:'Starting map'
  byId('replayCount').textContent=(roster.length-at)+' teams left'
 }
 function stopReplay(){
@@ -527,8 +534,8 @@ async function makeGraphic(){
  c.restore()
  c.fillStyle=gold;c.fillRect(297,795,486,80)
  label(division==='National'?'NATIONAL CHAMPION':division.toUpperCase()+' CHAMPION',540,854,52,night,455)
- label(team.n,540,1008,144)
- label('FINAL   /   '+team.n+'   '+final.a+'  –  '+final.b+'   '+T[final.l].n+(final.ot?.length?'  OT':''),540,1083,43,gold)
+ label(team.displayName,540,1008,144)
+ label('FINAL   /   '+team.displayName+'   '+final.a+'  –  '+final.b+'   '+T[final.l].displayName+(final.ot?.length?'  OT':''),540,1083,43,gold)
  c.fillStyle='#203145';c.fillRect(64,1125,952,2)
  ;[[wins[champ],'BATTLE WINS'],[ids.length,'TERRITORIES'],['100%','MAP AREA']].forEach(([value,name],i)=>{
   label(value,210+i*330,1214,72)
@@ -539,9 +546,9 @@ async function makeGraphic(){
   if(!blob||alive.length!==1||historyList.at(-1)!==final)return
   if(posterUrl)URL.revokeObjectURL(posterUrl)
   posterUrl=URL.createObjectURL(blob)
-  const filename='RUS-'+team.n.replace(/[^A-Z0-9]+/g,'-')+'-champion.png'
+  const filename='RUS-'+team.displayName.replace(/[^A-Z0-9]+/g,'-')+'-champion.png'
   save.href=art.src=posterUrl;save.download=filename;save.hidden=false
-  art.alt=team.n+' wins HS Football Imperialism'
+  art.alt=team.displayName+' wins HS Football Imperialism'
   posterFile=new File([blob],filename,{type:'image/png'})
   share.hidden=!navigator.canShare?.({files:[posterFile]})
  },'image/png')
@@ -626,7 +633,7 @@ async function overtime(h,cards){
 }
 function showdown(a,b){
  const label=alive.length===2?'CHAMPIONSHIP':'RIVALRY GAME'
- const lineup=[a,b].map(i=>'<div>'+badge(i)+'<b>'+T[i].n+'</b><em>'+wins[i]+'W · '+share(i)+'</em></div>').join('')
+ const lineup=[a,b].map(i=>'<div>'+badge(i)+'<b>'+T[i].displayName+'</b><em>'+wins[i]+'W · '+share(i)+'</em></div>').join('')
  announce(label,division+' · '+(alive.length===2?'Winner takes the map':'Local rivals'),'<div class="four">'+lineup+'</div>',3000)
  byId('announce').classList.add('matchIntro')
 }
@@ -647,12 +654,12 @@ function seasonPanel(){
  currentStats=seasonStats()
  const {avenged,giant}=currentStats
  const most=Math.max(...wins),best=roster.filter(i=>wins[i]===most)
- byId('dominant').textContent=!most?'No battles yet':best.map(i=>T[i].n).join(' / ')+' · '+most+' direct wins'
- byId('giant').textContent=giant?T[giant.w].n+' over '+T[giant.l].n+' · '+(giant.chance*100).toFixed(1)+'% chance':'No underdog wins yet'
+ byId('dominant').textContent=!most?'No battles yet':best.map(i=>T[i].displayName).join(' / ')+' · '+most+' direct wins'
+ byId('giant').textContent=giant?T[giant.w].displayName+' over '+T[giant.l].displayName+' · '+(giant.chance*100).toFixed(1)+'% chance':'No underdog wins yet'
  const top=Math.max(...avenged)
- byId('revenge').textContent=top?roster.filter(i=>avenged[i]===top).map(i=>T[i].n).join(' / ')+' · '+top+' avenged':'No revenge wins yet'
+ byId('revenge').textContent=top?roster.filter(i=>avenged[i]===top).map(i=>T[i].displayName).join(' / ')+' · '+top+' avenged':'No revenge wins yet'
  const h=historyList.at(-1)
- const headline=h?T[h.w].n+' eliminates '+T[h.l].n+'  '+h.a+'–'+h.b+(h.ot?.length?' OT':'')+' · '+share(h.w)+' of map area':'Land leader · '+T[king].n+' · '+share(king)
+ const headline=h?T[h.w].displayName+' eliminates '+T[h.l].displayName+'  '+h.a+'–'+h.b+(h.ot?.length?' OT':'')+' · '+share(h.w)+' of map area':'Land leader · '+T[king].displayName+' · '+share(king)
  byId('headline').textContent=headline
  byId('headline').title=headline
  ticker()
@@ -683,7 +690,7 @@ function records(){
  const sorted=(count?roster.slice():[]).sort((a,b)=>rows[b].titles-rows[a].titles||rows[a].sum-rows[b].sum||rows[b].w-rows[a].w)
  byId('careerRows').innerHTML=sorted.map(i=>{
   const r=rows[i]
-  return '<tr><td>'+T[i].n+'</td><td>'+r.titles+'</td><td>'+(r.sum/count).toFixed(1)+'</td><td>'+r.w+'–'+r.l+'</td><td>'+(100*r.peak/totalMiles).toFixed(2)+'%</td></tr>'
+  return '<tr><td>'+T[i].displayName+'</td><td>'+r.titles+'</td><td>'+(r.sum/count).toFixed(1)+'</td><td>'+r.w+'–'+r.l+'</td><td>'+(100*r.peak/totalMiles).toFixed(2)+'%</td></tr>'
  }).join('')
 }
 function initialGraph(){
@@ -723,7 +730,7 @@ async function forecast(){
     if(token!==batch)return
    }
   }
-  byId('projections').innerHTML=roster.slice().sort((a,b)=>tally[b]-tally[a]||a-b).map(i=>'<div class="line"><span>'+T[i].n+'</span><small>'+tally[i]+' titles</small><strong>'+(tally[i]/10).toFixed(1)+'%</strong></div>').join('')
+  byId('projections').innerHTML=roster.slice().sort((a,b)=>tally[b]-tally[a]||a-b).map(i=>'<div class="line"><span>'+T[i].displayName+'</span><small>'+tally[i]+' titles</small><strong>'+(tally[i]/10).toFixed(1)+'%</strong></div>').join('')
  }finally{run.disabled=false;run.textContent='Simulate 1,000 seasons'}
 }
 function setupSeason(){
@@ -843,7 +850,7 @@ function update(){
  owner.forEach((v,i)=>groups[v].push(i))
  num.textContent=String(Math.min(roster.length-1,historyList.length+1)).padStart(2,'0');left.textContent=alive.length
  record.textContent=historyList.length?historyList.length+' eliminated · latest 250 shown':'Eliminations will appear here after the first spin.'
- log.innerHTML=historyList.slice(-250).reverse().map(({w,l,a,b,gain,chance,ot},i)=>'<div class=line><em>#'+(historyList.length-i)+'</em><span>'+(chance<=.25?'<em>UPSET · '+percent(chance)+'</em><br>':'')+T[w].n+' <small>def.</small> '+T[l].n+(gain?'<small class=rating>+'+gain+' Elo</small>':'')+'</span>'+a+' – '+b+(ot?.length?' OT':'')+'</div>').join('')
+ log.innerHTML=historyList.slice(-250).reverse().map(({w,l,a,b,gain,chance,ot},i)=>'<div class=line><em>#'+(historyList.length-i)+'</em><span>'+(chance<=.25?'<em>UPSET · '+percent(chance)+'</em><br>':'')+T[w].displayName+' <small>def.</small> '+T[l].displayName+(gain?'<small class=rating>+'+gain+' Elo</small>':'')+'</span>'+a+' – '+b+(ot?.length?' OT':'')+'</div>').join('')
  calculateStandings();seasonPanel();standings();map();controls()
 }
 const markObserver=new MutationObserver(changes=>{
@@ -859,9 +866,9 @@ function badge(i){
 }
 let rankLimit=100
 function standings(){
- const results=roster.filter(i=>(T[i].n+' '+T[i].abbr+' '+T[i].city+' '+(T[i].full||'')+' '+T[i].state+' '+T[i].g).toUpperCase().includes(filter.value.trim().toUpperCase())).sort((a,b)=>area[b]-area[a]||a-b)
+ const results=roster.filter(i=>(T[i].displayName+' '+T[i].abbr+' '+T[i].city+' '+(T[i].full||'')+' '+T[i].state+' '+T[i].g).toUpperCase().includes(filter.value.trim().toUpperCase())).sort((a,b)=>area[b]-area[a]||a-b)
  ranks.innerHTML=results.slice(0,rankLimit).map(i=>{
-  const stats=[T[i].rating!==undefined?(T[i].rating==null?'Unrated':'MP '+T[i].rating):'RUS',T[i].g+' · '+(T[i].fmt==='?'?'Format TBD':T[i].fmt+'-man'),...(isD1?[]:[T[i].state]),groups[i].length+' held',wins[i]+'W']
+  const stats=[T[i].rating!==undefined?(T[i].rating==null?'Unrated':'MP '+T[i].rating):'RUS',T[i].g+' · '+(T[i].fmt==='?'?'Format TBD':T[i].fmt+'-man'),groups[i].length+' held',wins[i]+'W']
   if(currentStats.avenged[i])stats.push(currentStats.avenged[i]+' avenged')
   if(odds.value==='dynamic')stats.push('Elo '+liveElo[i]+(liveElo[i]===baseElo[i]?'':' ('+(liveElo[i]>baseElo[i]?'+':'')+(liveElo[i]-baseElo[i])+')'))
   if(odds.value==='elo')stats.push('Elo '+baseElo[i])
@@ -871,7 +878,7 @@ function standings(){
    stats.push(seats.toLocaleString('en-US')+' seats')
    if(value!=null)stats.push('$'+(value>=1000?value/1000+'B':value+'M'))
   }
-  return '<button class="line rank" onclick="locate('+i+')">'+badge(i)+'<span>'+T[i].n+(i===king?' 👑':'')+'<small class=rating>'+stats.join(' · ')+'</small></span><strong>'+(area[i]?share(i):'OUT')+'</strong></button>'
+  return '<button class="line rank" onclick="locate('+i+')">'+badge(i)+'<span>'+T[i].displayName+(i===king?' 👑':'')+'<small class=rating>'+stats.join(' · ')+'</small></span><strong>'+(area[i]?share(i):'OUT')+'</strong></button>'
  }).join('')||'<p>No teams found</p>'
  if(results.length>rankLimit)ranks.insertAdjacentHTML('beforeend','<button onclick="rankLimit+=100;standings()">Show more teams</button>')
 }
@@ -1225,7 +1232,7 @@ function preparePair(pair){
 }
 function home(){setView([-140,-385,2050,1440])}
 function zoom(k){let [x,y,w,h]=view;k=Math.max(w/2200,Math.min(w/1.5,k));setView([x+w*(1-1/k)/2,y+h*(1-1/k)/2,w/k,h/k])}
-function inspect(i){let j=owner[i];info.textContent=[T[i].county,...T[i].extra.slice(0,2)].join(' + ')+' · '+(i==j?'':T[i].n+' → ')+T[j].n+' · '+T[j].g+' · '+(T[j].rating===null?'Unrated':T[j].rating===undefined?'RUS':'MP '+T[j].rating)+' · Elo '+rating(j)+' · '+groups[j].length+' held · '+share(j)+' of map area · '+wins[j]+'W'}
+function inspect(i){let j=owner[i];info.textContent=T[j].displayName+' · '+(i==j?'':'Captured '+T[i].displayName+' · ')+[T[i].county,...T[i].extra.slice(0,2)].join(' + ')+' · '+T[j].g+' · '+(T[j].rating===null?'Unrated':T[j].rating===undefined?'RUS':'MP '+T[j].rating)+' · Elo '+rating(j)+' · '+groups[j].length+' held · '+share(j)+' of map area · '+wins[j]+'W'}
 function locate(i){let {center:[x,y],size}=i===owner[i]?placement(i):T[i];inspect(i);let w=Math.max(1.5,size*4);setView([x-w/2,y-w/2,w,w]);atlas.scrollIntoView({block:'center',behavior:'smooth'})}
 const pointers=new Map()
 let drag
@@ -1271,7 +1278,7 @@ function draw(rot=0){
  wheelRoster=rot?null:alive
  c.clearRect(0,0,900,900);c.save();c.translate(450,450);c.rotate(rot-pi/2)
  alive.forEach(i=>{let t=T[i];c.beginPath();c.moveTo(0,0);c.arc(0,0,427,-step/2,step/2);c.fillStyle=t.c;c.fill();if(N<130){c.strokeStyle='#ffffff88';c.lineWidth=1;c.stroke()}
- c.font=Math.min(38,1650/N)+'px B';c.fillStyle='white';c.textAlign='right';c.strokeStyle='#000b';c.lineWidth=4;let txt=N>42?t.tag:t.n;if(N<140){c.strokeText(txt,406,5,250);c.fillText(txt,406,5,250)}c.rotate(step)})
+ c.font=Math.min(38,1650/N)+'px B';c.fillStyle='white';c.textAlign='right';c.strokeStyle='#000b';c.lineWidth=4;let txt=N>42?t.tag+t.stateSuffix:t.displayName;if(N<140){c.strokeText(txt,406,5,250);c.fillText(txt,406,5,250)}c.rotate(step)})
  c.restore();function circle(r,fill,line,width){c.beginPath();c.arc(450,450,r,0,pi*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=line;c.lineWidth=width;c.stroke()}
  circle(432,null,'#e0e6ed',10);circle(440,null,'#42536a',5);circle(N>=140?265:133,'#0a1422','#f6ba3e',8);
  }
@@ -1526,7 +1533,7 @@ async function drawNeighbor(a,list,direct=false,order=sequence(list)){
  if(skipVisuals())return order.at(-1)
  focus=all;map()
  duel.innerHTML=team(a)
- info.textContent=T[a].n+' · Finding opponent…'
+ info.textContent=T[a].displayName+' · Finding opponent…'
  wheel.hidden=true;duel.hidden=false;phase.textContent='Opponent draw';spin.textContent='Finding opponent…'
  title.textContent=list.length===1?'ONE NEIGHBOR':list.length+' NEIGHBORS'
  detail.textContent='Picking a bordering team'
@@ -1550,7 +1557,7 @@ async function drawNeighbor(a,list,direct=false,order=sequence(list)){
   const i=order[k],last=k===order.length-1
   marker.innerHTML=outline(a,'#ffca43')+outline(i,'#ff4654')
   duel.innerHTML=team(a)+'<em>VS</em>'+team(i)
-  info.textContent=T[a].n+' vs '+T[i].n
+  info.textContent=T[a].displayName+' vs '+T[i].displayName
   tick(last)
   if(last){
    phase.textContent=alive.length===2?'Championship':rivals(a,i)?'Rivalry game':'Battle preview'
@@ -1559,7 +1566,7 @@ async function drawNeighbor(a,list,direct=false,order=sequence(list)){
    const pct=Math.round(p*100)
    duel.querySelectorAll('strong').forEach((el,k)=>el.textContent=(k?100-pct:pct)+'%')
    title.textContent='WIN CHANCE'
-   detail.textContent=T[i].n+(homeField?' · Home +5%':' defends')
+   detail.textContent=T[i].displayName+(homeField?' · Home +5%':' defends')
   }
   if(last){
    await glide(frameLand([a,i],1.30,invasion(a,i).origin),1150)
@@ -1581,7 +1588,7 @@ function battle(a,b,weighted){
 }
 function team(i){
  const t=T[i]
- return '<div class=team style="--c:'+t.c+'"><div class=row>'+badge(i)+'<b>'+t.n+(odds.value!=='fair'?'<br><small>Elo '+(rating(i)||'unrated')+'</small>':'')+'</b><strong>–</strong></div></div>'
+ return '<div class=team style="--c:'+t.c+'"><div class=row>'+badge(i)+'<b>'+t.displayName+(odds.value!=='fair'?'<br><small>Elo '+(rating(i)||'unrated')+'</small>':'')+'</b><strong>–</strong></div></div>'
 }
 const faces=['','5','19','159','1379','13579','134679']
 function pips(value){
@@ -1611,7 +1618,7 @@ function pipColor(color){
 function scoreCard(i,r){
  const t=T[i]
  const boxes='<span class="cube blank" role="img" aria-label="Waiting"></span>'.repeat(3)
- return '<div class="team score" style="--c:'+t.c+';'+diceStyle(t)+'"><div class=row>'+badge(i)+'<b>'+t.n+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
+ return '<div class="team score" style="--c:'+t.c+';'+diceStyle(t)+'"><div class=row>'+badge(i)+'<b>'+t.displayName+'</b><strong>–</strong></div><div class=row><div class="dice">'+boxes+'</div><div class=math><span></span><small>'+(odds.value!=='fair'?'Elo '+(rating(i)||'unrated')+' · ':'')+'×'+(+r.m.toFixed(4))+'</small></div></div></div>'
 }
 async function tumble(slot,value){
  slot.className='cube rolling'
@@ -1640,7 +1647,7 @@ async function rollDice(a,b,h){
  await wait(200)
  for(let step=0;step<6;step++){
   const card=cards[step%2],r=step%2?h.B:h.A,index=Math.floor(step/2)
-  title.textContent=T[step%2?b:a].n+' ROLLS'
+  title.textContent=T[step%2?b:a].displayName+' ROLLS'
   detail.textContent='Die '+(index+1)+' of 3'
   await tumble(card.querySelectorAll('.cube')[index],r.dice[index])
   const dice=r.dice.slice(0,index+1)
@@ -1792,7 +1799,7 @@ function spinWheel(ix){
    const candidate=alive[(sector%n+n)%n]
    if(t===1||previous===null||sector!==previous&&now-lastLabel>=45){
    lastLabel=now
-   title.textContent=T[candidate].n
+   title.textContent=T[candidate].displayName
    if(n>=140){
     const hub=byId('hub')
     hub.dataset.mark=String(candidate)
@@ -1833,11 +1840,11 @@ async function play(){
  focus=[a,b];map()
  phase.textContent='Border battle';title.textContent='DICE ROLL';detail.textContent='Rolling three dice per team';spin.textContent='Rolling…'
  await rollDice(a,b,h)
- title.textContent=T[h.w].n+' WINS!';detail.textContent=T[h.l].n+' eliminated · +'+groups[h.l].length+(groups[h.l].length===1?' territory':' territories');phase.textContent=h.ot.length?'Overtime final':'Battle result'
+ title.textContent=T[h.w].displayName+' WINS!';detail.textContent=T[h.l].displayName+' eliminated · +'+groups[h.l].length+(groups[h.l].length===1?' territory':' territories');phase.textContent=h.ot.length?'Overtime final':'Battle result'
  if(h.chance<=.25){
   phase.textContent='Upset alert'
   detail.textContent=percent(h.chance)+' win chance · '+detail.textContent
-  announce('UPSET ALERT',T[h.w].n+' · '+percent(h.chance)+' win chance')
+  announce('UPSET ALERT',T[h.w].displayName+' · '+percent(h.chance)+' win chance')
  }
  cue('win',1)
  const gain=award(h)
@@ -1879,7 +1886,7 @@ async function play(){
   else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
 }
-function champion(){away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].n+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(odds.value==='dynamic'?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
+function champion(){away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(odds.value==='dynamic'?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
 auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
