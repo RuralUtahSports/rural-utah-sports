@@ -484,7 +484,7 @@ body:not(.film) .layout {
  }
  const parts=async(prefix,n)=> (await Promise.all(Array.from({length:n},(_,j)=>{
   const file=prefix+j+'.txt'
-  return load(file+'?v=sweep26a')
+  return load(file+(prefix.startsWith('marks/')?'?v=schoolmarks26c':'?v=sweep26a'))
  }))).join('')
  const start=async config=>{
   window.rusOpening=config
