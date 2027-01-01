@@ -157,12 +157,66 @@ function repaint(){
 function picture(i){
  if(!pictures.has(i)){
   const image=new Image()
-  image.onload=repaint;image.src=T[i].l
+  image.onload=()=>{
+   if(moving||!groups[i]?.length)return
+   const {center:[a,b],size}=placement(i)
+   const [x,y,w,h]=view,k=Math.min(atlas.clientWidth/w,atlas.clientHeight/h)
+   if((size*k>2.8||focus.includes(i)||i===king)&&Math.abs(a-x-w/2)<=atlas.clientWidth/(2*k)+size&&Math.abs(b-y-h/2)<=atlas.clientHeight/(2*k)+size)repaint()
+  };image.src=T[i].l
   pictures.set(i,image)
  }
  return pictures.get(i)
 }
+// Keep one full-field bitmap. Track the owners and emblems actually drawn
+// so undo, replay and background batches can also refresh changed areas.
+const wideMap=document.createElement('canvas')
+let wideState=null
 function paint(canvas,box,bright=false){
+ const W=atlas.clientWidth,H=atlas.clientHeight
+ if(!W||!H)return
+ const [x,y,w,h]=box,k=Math.min(W/w,H/h)
+ const homeScale=Math.min(W/2050,H/1440)
+ if(names||activePair.length||focus.length&&!bright||Math.abs(k-homeScale)>1e-7||
+    Math.abs(x+w/2-885)>.001||Math.abs(y+h/2-335)>.001)
+  return renderMap(canvas,box,bright)
+ const key=[W,H,devicePixelRatio].join('/')
+ const old=wideState?.key===key?wideState:null
+ const marks=new Map(),dirty=[]
+ function include({center:[a,b],size}){
+  dirty.push([a-size,b-size,a+size,b+size])
+ }
+ if(old){
+  owner.forEach((v,i)=>{
+   if(old.owners[i]!==v){
+    const r=regions[i];dirty.push([r.x,r.y,r.u,r.v])
+   }
+  })
+ }
+ for(const i of alive){
+  const pos=placement(i)
+  if(pos.size*k<=2.8&&i!==king)continue
+  const ready=!!pictures.get(i)?.naturalWidth
+  marks.set(i,{pos,ready})
+  const prev=old?.marks.get(i)
+  if(old&&(!prev||prev.pos!==pos||prev.ready!==ready||(old.king===i)!==(king===i))){
+   if(prev)include(prev.pos)
+   include(pos)
+  }
+ }
+ if(old)for(const [i,m] of old.marks)if(!marks.has(i))include(m.pos)
+ if(!old||dirty.length){
+  renderMap(wideMap,box,true,old&&dirty.length<50?dirty:null)
+  wideState={key,marks,king,owners:owner.slice()}
+ }
+ if(canvas.width!==wideMap.width||canvas.height!==wideMap.height){
+  canvas.width=wideMap.width;canvas.height=wideMap.height
+ }
+ if(canvas===wideMap)return
+ const c=canvas.getContext('2d')
+ c.clearRect(0,0,canvas.width,canvas.height);c.drawImage(wideMap,0,0)
+ if(canvas===board){boardReady=true;paintedView=box}
+}
+function renderMap(canvas,box,bright=false,dirty=null){
  const W=atlas.clientWidth,H=atlas.clientHeight
  if(!W||!H)return
  if(canvas===board){boardReady=true;paintedView=box}
@@ -171,10 +225,22 @@ function paint(canvas,box,bright=false){
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  const c=canvas.getContext('2d'),[x,y,w,h]=box,k=Math.min(W/w,H/h)
  const cx=x+w/2,cy=y+h/2,dx=W/(2*k),dy=H/(2*k)
- const visible=r=>r.x<=cx+dx&&r.u>=cx-dx&&r.y<=cy+dy&&r.v>=cy-dy
+ const pad=6/k
+ const visible=r=>r.x<=cx+dx&&r.u>=cx-dx&&r.y<=cy+dy&&r.v>=cy-dy&&
+  (!dirty||dirty.some(([a,b,u,v])=>r.x<=u+pad&&r.u>=a-pad&&r.y<=v+pad&&r.v>=b-pad))
  const alpha=i=>!bright&&focus.length&&!focus.includes(i)?.41:1
- c.resetTransform();c.clearRect(0,0,width,height)
- c.save();c.scale(width/W,height/H);c.translate(W/2,H/2);c.scale(k,k);c.translate(-cx,-cy)
+ c.resetTransform();c.save()
+ if(dirty){
+  // Integer device-pixel clips prevent seams when redrawing translucent edges.
+  c.beginPath()
+  for(const [a,b,u,v] of dirty){
+   const l=Math.floor(width*(.5+(a-cx)*k/W))-4,t=Math.floor(height*(.5+(b-cy)*k/H))-4
+   c.rect(l,t,Math.ceil((u-a)*k*width/W)+9,Math.ceil((v-b)*k*height/H)+9)
+  }
+  c.clip()
+ }
+ c.clearRect(0,0,width,height)
+ c.scale(width/W,height/H);c.translate(W/2,H/2);c.scale(k,k);c.translate(-cx,-cy)
  c.lineWidth=.09
  for(let i=0;i<regions.length;i++){
   const r=regions[i];if(!visible(r))continue
@@ -203,7 +269,8 @@ function paint(canvas,box,bright=false){
  if(!names)for(const i of alive){
   if(activePair.includes(i))continue
   const {center:[a,b],size}=placement(i)
-  if(Math.abs(a-cx)>dx+size||Math.abs(b-cy)>dy+size||size*k<=2.8&&!focus.includes(i)&&i!==king)continue
+  if(size*k<=(canvas===board||canvas===wideMap||bright?2.8:7)&&!focus.includes(i)&&i!==king)continue
+  if(!visible({x:a-size,y:b-size,u:a+size,v:b+size}))continue
   const img=picture(i)
   c.save();c.globalAlpha=alpha(i);c.translate(a,b);c.scale(size/100,size/100)
   if(img.complete&&img.naturalWidth){
@@ -303,13 +370,18 @@ function releasePointer(e){
  if(tap)inspect(+cell)
 }
 atlas.onpointerup=atlas.onpointercancel=atlas.onlostpointercapture=releasePointer
+let wheelRoster=null
 function draw(rot=0){
  disk.style.transform=""
- let c=ctx,N=alive.length,step=2*pi/N;c.clearRect(0,0,900,900);c.save();c.translate(450,450);c.rotate(rot-pi/2)
+ let c=ctx,N=alive.length,step=2*pi/N
+ if(N<140||wheelRoster!==alive||rot){
+ wheelRoster=rot?null:alive
+ c.clearRect(0,0,900,900);c.save();c.translate(450,450);c.rotate(rot-pi/2)
  alive.forEach(i=>{let t=T[i];c.beginPath();c.moveTo(0,0);c.arc(0,0,427,-step/2,step/2);c.fillStyle=t.c;c.fill();if(N<130){c.strokeStyle='#ffffff88';c.lineWidth=1;c.stroke()}
  c.font=Math.min(38,1650/N)+'px B';c.fillStyle='white';c.textAlign='right';c.strokeStyle='#000b';c.lineWidth=4;let txt=N>42?t.tag:t.n;if(N<140){c.strokeText(txt,406,5,250);c.fillText(txt,406,5,250)}c.rotate(step)})
  c.restore();function circle(r,fill,line,width){c.beginPath();c.arc(450,450,r,0,pi*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=line;c.lineWidth=width;c.stroke()}
  circle(432,null,'#e0e6ed',10);circle(440,null,'#42536a',5);circle(N>=140?265:133,'#0a1422','#f6ba3e',8);
+ }
  byId('hub').style.backgroundImage=''
  byId('hub').classList.toggle('big',N>=140)
  byId('hub').innerHTML='<b class="'+(level.length>2?'wide':'')+'">'+level+'</b><em>'+N+' TEAMS</em>'
@@ -473,7 +545,7 @@ async function glide(dest,ms){
  // Zoom out in stages too, so the close-up never starts as a tiny crop of the US.
  function nextBox(h){
   if(height>=dest[3])return overview
-  const target=Math.min(h*2.2,dest[3]),p=(height-target)/(height-dest[3])
+  const target=h*2.2*ratio>700&&dest[2]<=h*ratio*6?dest[3]:Math.min(h*2.2,dest[3]),p=(height-target)/(height-dest[3])
   return [x+(dest[0]+dest[2]/2-x)*p-target*ratio/2,y+(dest[1]+dest[3]/2-y)*p-target/2,target*ratio,target]
  }
  let source=nextBox(height)
@@ -901,16 +973,21 @@ async function capture(w,l){
 }
 
 function spinWheel(ix){
- const start=performance.now(),duration=2000/+speed.value
+ const duration=2000/+speed.value
  const n=alive.length,travel=5*n-ix
- draw();let previous=null,lastClick=-Infinity
+ draw();let previous=null,lastClick=-Infinity,lastLabel=-Infinity
+ const start=performance.now(),end='rotate('+(pi*10-ix*2*pi/n)+'rad)'
+ // CSS cubic Bezier with linear time and y=1-(1-t)^3 matches the sector math.
+ const rotation=disk.animate?.([{transform:'rotate(0rad)'},{transform:end}],
+  {duration,easing:'cubic-bezier(.33333333,1,.66666667,1)',fill:'forwards'})
  return new Promise(resolve=>{
   function frame(now){
    const t=Math.max(0,Math.min(1,(now-start)/duration)),v=1-(1-t)**3
    const sector=Math.round(-travel*v)
-   disk.style.transform='rotate('+((pi*10-ix*2*pi/n)*v)+'rad)'
+   if(!rotation)disk.style.transform='rotate('+((pi*10-ix*2*pi/n)*v)+'rad)'
    const candidate=alive[(sector%n+n)%n]
-   if(sector!==previous||t===1||previous===null){
+   if(t===1||previous===null||sector!==previous&&now-lastLabel>=45){
+   lastLabel=now
    title.textContent=T[candidate].n
    if(n>=140)byId('hub').style.backgroundImage='url('+T[candidate].l+')'
    }
@@ -921,7 +998,7 @@ function spinWheel(ix){
    }
    previous=sector
    if(t<1)visualFrame(frame)
-   else{tick(true);resolve()}
+   else{disk.style.transform=end;rotation?.cancel();tick(true);resolve()}
   }
   visualFrame(frame)
  })
@@ -935,7 +1012,7 @@ async function play(){
  duel.parentElement.classList.remove('showDice')
  title.textContent='TEAM DRAW'
  detail.textContent='Selecting attacker'
- enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';glide([-140,-385,2050,1440],680);focus=[];map();wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
+ enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';focus=[];map();glide([-140,-385,2050,1440],680);wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
  let ix=rand(alive.length),a=alive[ix]
  await spinWheel(ix)
  const b=await drawNeighbor(a,neighbors(a)),h=battle(a,b,odds.value!=='fair')
@@ -969,6 +1046,15 @@ async function play(){
  if(alive.length===1){champion();confetti()}
  else{
   if(alive.length===4)finalFour()
+  // Prepare the next draw in the pause after capture, outside both animations.
+  const rosterAtRest=alive
+  const prepare=()=>{
+   if(busy||moving||alive!==rosterAtRest||document.hidden||!wheel.hidden)return
+   if(alive.length>=140)draw()
+   if(!names&&wideState)paint(wideMap,[-140,-385,2050,1440])
+  }
+  if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:150})
+  else setTimeout(prepare,40)
   if(away)advanceAway()
   else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
