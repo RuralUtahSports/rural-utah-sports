@@ -608,8 +608,28 @@ async function glide(dest,ms){
   raster.width=0;setView(view)
  }
 }
-async function drawNeighbor(a,list){
- const order=sequence(list),all=[a,...list]
+// Warm only the next attacker and its post-capture neighbors. Keep the
+// current ownership intact until the capture animation has finished.
+let nextDraw=null
+function preloadDraw(w,l){
+ if(alive.length<=2||skipVisuals())return null
+ const ix=rand(alive.length-1)
+ const a=alive[ix+(alive[ix]>=l?1:0)]
+ const nearby=new Set([a])
+ function collect(i){
+  for(const cell of groups[i])for(const j of T[cell].adj)
+   nearby.add(owner[j]===l?w:owner[j])
+ }
+ collect(a)
+ if(a===w)collect(l)
+ for(const i of nearby){
+  const image=picture(i)
+  if(!image.complete)image.decode?.().catch(()=>{})
+ }
+ return {ix,a}
+}
+async function drawNeighbor(a,list,direct=false,order=sequence(list)){
+ const all=[a,...list]
  if(skipVisuals())return order.at(-1)
  focus=all;map()
  duel.innerHTML=team(a)
@@ -625,7 +645,13 @@ async function drawNeighbor(a,list){
  layer.insertAdjacentHTML('afterbegin','<g id="selection"></g>')
  const marker=layer.firstElementChild
  marker.innerHTML=outline(a,'#ffca43')
- await glide(frameLand(all,1.38),760)
+ const region=frameLand(all,1.38)
+ if(direct){
+  // Distant matchups need a cut, not a pan through empty map space.
+  setView(region)
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+   board.animate?.([{opacity:.65},{opacity:1}],{duration:90,easing:'ease-out'})
+ }else await glide(region,760)
  for(let k=0;k<order.length;k++){
   if(skipVisuals())return order.at(-1)
   const i=order[k],last=k===order.length-1
@@ -1012,10 +1038,15 @@ async function play(){
  duel.parentElement.classList.remove('showDice')
  title.textContent='TEAM DRAW'
  detail.textContent='Selecting attacker'
- enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';focus=[];map();glide([-140,-385,2050,1440],680);wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
- let ix=rand(alive.length),a=alive[ix]
+ enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';focus=[]
+ const direct=+speed.value===10
+ const ready=direct&&nextDraw?.roster===alive?nextDraw:null
+ nextDraw=null
+ if(!direct){map();glide([-140,-385,2050,1440],680)}
+ wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
+ const ix=ready?.ix??rand(alive.length),a=alive[ix]
  await spinWheel(ix)
- const b=await drawNeighbor(a,neighbors(a)),h=battle(a,b,odds.value!=='fair')
+ const b=await drawNeighbor(a,ready?.list??neighbors(a),direct,ready?.order),h=battle(a,b,odds.value!=='fair')
  const closeup=view
  focus=[a,b];map()
  phase.textContent='Border battle';title.textContent='DICE ROLL';detail.textContent='Rolling three dice per team';spin.textContent='Rolling…'
@@ -1034,6 +1065,7 @@ async function play(){
  }
  historyList.push(h);storeSetting(key,historyList)
  spin.textContent='Taking territory…'
+ const pending=+speed.value===10?preloadDraw(h.w,h.l):null
  try{
   if(view===closeup){
    const wide=frameLand([a,b],1.22)
@@ -1042,6 +1074,12 @@ async function play(){
   await capture(h.w,h.l)
  }catch(error){console.warn('Map transition skipped',error)}
  transfer(h.w,h.l);focus=[];update();inspect(h.w);busy=false;spin.disabled=odds.disabled=false;spin.textContent='Spin again'
+ // Resolve the actual opponent against the committed borders. A new roster
+ // after undo, replay, reset or a batch invalidates this draw automatically.
+ if(pending&&+speed.value===10&&alive[pending.ix]===pending.a&&!away){
+  const list=neighbors(pending.a)
+  if(list.length)nextDraw={roster:alive,ix:pending.ix,list,order:sequence(list)}
+ }
  controls()
  if(alive.length===1){champion();confetti()}
  else{
@@ -1051,7 +1089,7 @@ async function play(){
   const prepare=()=>{
    if(busy||moving||alive!==rosterAtRest||document.hidden||!wheel.hidden)return
    if(alive.length>=140)draw()
-   if(!names&&wideState)paint(wideMap,[-140,-385,2050,1440])
+   if(+speed.value!==10&&!names&&wideState)paint(wideMap,[-140,-385,2050,1440])
   }
   if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:150})
   else setTimeout(prepare,40)
