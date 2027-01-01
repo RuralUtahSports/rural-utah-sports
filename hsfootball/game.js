@@ -230,7 +230,9 @@ if(window.rusOpening?.ne||window.rusOpening?.both){
 let cfg={},fieldData
 try{cfg=window.rusOpening;if(cfg.expanded){
  attachSchoolMarks(cfg.st?dataset.filter(t=>t.state===cfg.st):dataset)
- const subset=dataset.filter(t=>(!cfg.st||cfg.st===t.state)&&(!cfg.fmt||cfg.fmt===t.fmt))
+ dataset.forEach((t,i)=>t.sid=i)
+ const allowed=cfg.picks?new Set(cfg.picks):null
+ const subset=dataset.filter(t=>(!allowed||allowed.has(t.sid))&&(!cfg.st||cfg.st===t.state)&&(!cfg.fmt||cfg.fmt===t.fmt))
  fieldData=buildMap(subset)
  for(const t of fieldData.teams)if(t.ut!=null)t.l=utLogos[t.ut]
 }else if(cfg.rows)fieldData=buildMap(cfg.rows);else if(cfg.ne)fieldData=buildMap(nebraska.filter(t=>!cfg.fmt||t.fmt===cfg.fmt));else if(cfg.both)fieldData=both()}catch(e){alert('Using the Utah pilot. '+e.message);cfg={};try{sessionStorage.removeItem(hsKey)}catch{}}
@@ -249,7 +251,7 @@ for(const t of teams){
 const countyData=counties.map(c=>[c.n,...c.a,'M'+c.p.map(p=>p.join('L')).join('ZM')+'Z',c.r*c.r])
 const roster=teams.map((_,i)=>i).filter(i=>!cfg.cls||teams[i].g===cfg.cls||cfg.cls===teams[i].fmt+'-man')
 const memberships=teams.map(()=>['Football']),level='HS'
-const division=cfg.expanded?(cfg.st||'50 states + D.C.'):cfg.both?'UT + NE':cfg.ne?'Nebraska':imported?(new Set(teams.map(t=>t.state)).size===1?teams[0].state:'Custom'):cfg.cls||'Utah'
+const division=cfg.label|| (cfg.expanded?(cfg.st||'50 states + D.C.'):cfg.both?'UT + NE':cfg.ne?'Nebraska':imported?(new Set(teams.map(t=>t.state)).size===1?teams[0].state:'Custom'):cfg.cls||'Utah')
 let hash=2166136261
 for(const c of JSON.stringify(cfg))hash=Math.imul(hash^c.charCodeAt(0),16777619)
 const mask='hs50v1-'+(hash>>>0).toString(36),previousSeeds=teams.map(t=>t.e)
@@ -264,12 +266,12 @@ function setupField(){
  stateMenu.value=cfg.st||'';formatMenu.value=cfg.expanded?cfg.fmt||'':''
  stateMenu.onchange=()=>{formatMenu.value='';count()};formatMenu.onchange=count;count()
  go.onclick=()=>launch({expanded:true,...(stateMenu.value?{st:stateMenu.value}:{}),...(formatMenu.value?{fmt:formatMenu.value}:{})})
- status.textContent=cfg.expanded?teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Select the gold menu for state and format options':cfg.both?'400 PROGRAMS   /   Utah + Nebraska · Select the gold menu for state games and CSV imports':cfg.ne?'NEBRASKA   /   '+teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Approximate locations':imported?[...new Set(teams.map(t=>t.state))].length+' states / districts · '+teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Generated badges':'UTAH PILOT   /   2026 MaxPreps seeds   ·   Choose the gold menu for Nebraska or both states'
+ status.textContent=cfg.kind?division+' · '+teams.length.toLocaleString()+' schools · '+cfg.maps.length+' maps':cfg.expanded?teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Select the gold menu for state and format options':cfg.both?'400 PROGRAMS   /   Utah + Nebraska · Select the gold menu for state games and CSV imports':cfg.ne?'NEBRASKA   /   '+teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Approximate locations':imported?[...new Set(teams.map(t=>t.state))].length+' states / districts · '+teams.filter(t=>t.rating!=null).length+' rated · '+teams.filter(t=>t.rating==null).length+' unrated at 1400 · Generated badges':'UTAH PILOT   /   2026 MaxPreps seeds   ·   Choose the gold menu for Nebraska or both states'
  byId('neGo').onclick=()=>launch({ne:true,fmt:byId('neFmt').value})
  byId('bothGo').onclick=()=>launch({both:true})
  button.textContent=cfg.expanded&&!cfg.st?'Map · USA ▾':'Map · '+division+' · '+roster.length+' ▾'
  button.onclick=()=>{pauseGame();menu.showModal()}
- byId('advance').onclick=advance
+ byId('advance').onclick=()=>advance()
  const launch=o=>{try{sessionStorage.setItem(hsKey+'-next',JSON.stringify(o));location.reload()}catch{report.textContent='Browser storage unavailable. Open the downloaded file in Chrome or select a smaller field.'}}
  byId('pilotGo').onclick=()=>launch(byId('pilotClass').value?{cls:byId('pilotClass').value}:{})
  let rows=[],issues=[],chosen=[]
@@ -294,17 +296,19 @@ function setupField(){
   const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('team_id,school_name,mascot,city,state,county,latitude,longitude,classification,region_conference,football_format,record_2026,maxpreps_rating_2026,maxpreps_team_url,primary_color_hex,secondary_color_hex,logo_url,verification_status\n');a.download='RUS-schools.csv';a.click()
  }
 }
-function advance(){
- if(busy||alive.length<=4)return
+function advance(until=false){
+ if(busy||queuedPair||alive.length<=(until?1:4))return
  pauseGame();clearAnnouncement()
- const n=Math.min(+byId('amount').value,alive.length-4)
+ let stop=null,n=until?alive.length-1:Math.min(+byId('amount').value,alive.length-4)
  const graph=T.map(()=>new Set())
  owner.forEach((a,i)=>{for(const j of T[i].adj)if(owner[j]!==a)graph[a].add(owner[j])})
  const pool=alive.slice(),links=ids.slice()
  for(let k=0;k<n;k++){
-  const a=pick(pool),b=pick([...graph[a]]),h=battle(a,b,odds.value!=='fair')
+  const a=pick(pool),b=pick([...graph[a]])
+  if(a===favorite||b===favorite){stop=[a,b];n=k;break}
+  const h=battle(a,b,odds.value!=='fair')
   const gain=award(h)
-  if(odds.value==='dynamic')h.gain=gain
+  if(['dynamic','underdog'].includes(odds.value))h.gain=gain
   historyList.push(h)
   for(const i of graph[h.l]){
    graph[i].delete(h.l)
@@ -316,7 +320,7 @@ function advance(){
  duel.hidden=true;duel.replaceChildren();duel.parentElement.classList.remove('showDice');wheel.hidden=false
  phase.textContent='Team draw';title.textContent=n+' battles played';detail.textContent=pool.length+' teams remaining'
  info.textContent='Tap a territory to inspect';update();draw()
- if(pool.length===4)finalFour()
+ if(stop)stagePair(...stop);else if(pool.length===4)finalFour()
 }
 
 
@@ -352,7 +356,10 @@ function calculateStandings(){
 }
 // Frequencies of sums 3–18, counting all 216 outcomes per team.
 const frequencies=[1,3,6,10,15,21,25,27,27,25,21,15,10,6,3,1]
+const chanceMemo=new Map()
 function winChance(gap){
+ const code=gap+(homeField?1:0)
+ if(chanceMemo.has(code))return chanceMemo.get(code)
  const [am,bm]=factors(gap,homeField)
  let win=0,decided=0
  frequencies.forEach((m,i)=>frequencies.forEach((n,j)=>{
@@ -360,7 +367,7 @@ function winChance(gap){
   if(x>y)win+=m*n
   if(x!==y)decided+=m*n
  }))
- return (win+(46656-decided)/2)/46656
+ const p=(win+(46656-decided)/2)/46656;chanceMemo.set(code,p);return p
 }
 const byId=id=>document.getElementById(id)
 let alertTimer
@@ -394,7 +401,8 @@ function confetti(){
  setTimeout(()=>host.replaceChildren(),4600)
 }
 function controls(){
- byId('advance').disabled=busy||alive.length<=4
+ byId('advance').disabled=busy||!!queuedPair||alive.length<=4
+ for(const id of ['followBtn','reportBtn','jump'])if(byId(id))byId(id).disabled=busy
  for(const id of ['division','numbers','newSeason','resetGame'])byId(id).disabled=busy
  byId('bonus').disabled=busy||alive.length===1
  for(const id of ['undo','replay'])byId(id).disabled=busy||!historyList.length
@@ -407,10 +415,16 @@ function pauseGame(){
 function undoBattle(){
  if(busy||!historyList.length)return
  pauseGame()
+ queuedPair=null
+ if(alive.length===1){
+  const id=readSetting(key+'-final',0)
+  storeSetting(followKey,readSetting(followKey,[]).filter(x=>x.id!==id))
+  storeSetting(key+'-final',null)
+ }
  const last=historyList.pop()
  owner=startOwners.slice()
  liveElo.splice(0,liveElo.length,...baseElo)
- historyList.forEach(h=>{transfer(h.w,h.l);award(h)})
+ restoreBattles()
  let saved=true
  try{localStorage.setItem(key,JSON.stringify(historyList))}catch{saved=false}
  clearAnnouncement();byId('confetti').replaceChildren()
@@ -588,9 +602,18 @@ function makeStart(){
 }
 const startOwners=makeStart()
 const rivalPairs=["NORTH SANPETE|MANTI","JUAB|DELTA","BEAVER|MILFORD","RICHFIELD|SOUTH SEVIER"]
-function rivals(a,b){if(T[a].state!=='UT'||T[b].state!=='UT'||!memberships[a].some(g=>memberships[b].includes(g)))return false;return rivalPairs.some(pair=>pair===T[a].n.split(' · ')[0]+'|'+T[b].n.split(' · ')[0]||pair===T[b].n.split(' · ')[0]+'|'+T[a].n.split(' · ')[0])}
+function traditional(a,b){
+ const pair=[T[a].sid,T[b].sid].sort((x,y)=>x-y).join('-')
+ if(pair==='8234-8363'||pair==='9165-9373')return true
+ return utPair(a,b)
+}
+function rivals(a,b){
+ const x=T[a],y=T[b]
+ return traditional(a,b)||Math.hypot(x.lat-y.lat,(x.lon-y.lon)*Math.cos(x.lat*Math.PI/180))*69<15
+}
+function utPair(a,b){if(T[a].state!=='UT'||T[b].state!=='UT'||!memberships[a].some(g=>memberships[b].includes(g)))return false;return rivalPairs.some(pair=>pair===T[a].n.split(' · ')[0]+'|'+T[b].n.split(' · ')[0]||pair===T[b].n.split(' · ')[0]+'|'+T[a].n.split(' · ')[0])}
 function eloChange(a,b){return Math.max(1,Math.round(64/(1+10**((a-b)/400))))}
-function gapFor(x,y){return x&&y?Math.max(-.25,Math.min(.25,(x-y)/2000)):0}
+function gapFor(x,y,mode=odds.value){return x&&y?(mode==='underdog'?.5:1)*Math.max(-.25,Math.min(.25,(x-y)/2000)):0}
 function factors(gap,bonus){return [1+gap,(1-gap)*(bonus?1.05:1)]}
 function contest(gap,bonus,die=()=>1+rand(6)){
  const factorsNow=factors(gap,bonus)
@@ -632,7 +655,7 @@ async function overtime(h,cards){
  }
 }
 function showdown(a,b){
- const label=alive.length===2?'CHAMPIONSHIP':'RIVALRY GAME'
+ const label=alive.length===2?'CHAMPIONSHIP':traditional(a,b)?'RIVALRY GAME':'LOCAL SHOWDOWN'
  const lineup=[a,b].map(i=>'<div>'+badge(i)+'<b>'+T[i].displayName+'</b><em>'+wins[i]+'W · '+share(i)+'</em></div>').join('')
  announce(label,division+' · '+(alive.length===2?'Winner takes the map':'Local rivals'),'<div class="four">'+lineup+'</div>',3000)
  byId('announce').classList.add('matchIntro')
@@ -682,7 +705,7 @@ function allRecords(){
 function newSeason(){
  if(busy)return
  if(alive.length===1&&!storeSetting(archiveKey,allRecords()))return
- try{localStorage.removeItem(key);sessionStorage.setItem(hsKey+'-next',JSON.stringify(cfg));location.reload()}catch{byId('saveWarning').hidden=false}
+ try{localStorage.removeItem(key+'-final');localStorage.removeItem(key);sessionStorage.setItem(hsKey+'-next',JSON.stringify(cfg));location.reload()}catch{byId('saveWarning').hidden=false}
 }
 function records(){
  const {count,rows}=allRecords()
@@ -703,7 +726,7 @@ function simulateSeason(graph,mode,bonus){
  const value=i=>mode==='fair'?0:mode==='elo'?T[i].e:elo[i]
  while(aliveNow.length>1){
   const a=pick(aliveNow),b=pick([...adj[a]])
-  const {x,y}=contest(gapFor(value(a),value(b)),bonus)
+  const {x,y}=contest(gapFor(value(a),value(b),mode),bonus)
   const w=x>y?a:b,l=x>y?b:a
   elo[w]+=eloChange(elo[w],elo[l])
   for(const i of adj[l]){
@@ -754,7 +777,7 @@ function setupSeason(){
  byId('forecast').onclick=forecast
  byId('numbersDialog').onclose=()=>batch++
  byId('newSeason').onclick=newSeason
- byId('bonusNote').textContent=division
+ byId('bonusNote').textContent=({custom:'Custom',champs:'Champions',reps:'States',region:'Regions',size:'Classes',sector:'Sector',cindy:'Cinderella'})[cfg.kind]||(!cfg.st&&cfg.expanded?'USA + D.C.':division)
 }
 function showPins(){
  if(!mapNodes)return
@@ -790,13 +813,19 @@ function ticker(){
 const T=teams,ids=T.map((_,i)=>i),key='rusHSFB1-'+mask,ctx=disk.getContext('2d'),pi=Math.PI,rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)]
 let historyList=[],owner=startOwners.slice(),alive,groups,focus=[],busy=false,playing=false,view=[-140,-385,2050,1440],timer
 try{historyList=JSON.parse(localStorage.getItem(key))||[]}catch{}
+function restoreBattles(){
+ const winner=ids.slice()
+ for(let k=historyList.length-1;k>=0;k--){const h=historyList[k];winner[h.l]=winner[h.w]}
+ owner=startOwners.map(i=>winner[i])
+ historyList.forEach(award)
+}
 function transfer(w,l){owner=owner.map(x=>x===l?w:x)}
 // Replay the same results for Dynamic Elo even when the odds mode changes.
 const baseElo=T.map(t=>t.e||1500),liveElo=baseElo.slice()
 const modeKey='rusHSOdds1'
 try{
  const saved=localStorage.getItem(modeKey)
- if(['dynamic','elo','fair'].includes(saved))odds.value=saved
+ if(['dynamic','underdog','elo','fair'].includes(saved))odds.value=saved
 }catch{}
 // Recover the old point changes even for games played in fixed or fair mode.
 for(const h of historyList){
@@ -813,11 +842,11 @@ function award(h){
  liveElo[l]-=delta
  return delta
 }
-function rating(i){return odds.value==='dynamic'?liveElo[i]:T[i].e}
-historyList.forEach(h=>{transfer(h.w,h.l);award(h)})
+function rating(i){return ['dynamic','underdog'].includes(odds.value)?liveElo[i]:T[i].e}
+restoreBattles()
 odds.onchange=()=>{
  try{localStorage.setItem(modeKey,odds.value)}catch{}
- standings()
+ standings();metrics()
 }
 const shape=a=>a.map(p=>'M'+p.join('L')+'Z').join('')
 let names=false
@@ -851,7 +880,7 @@ function update(){
  num.textContent=String(Math.min(roster.length-1,historyList.length+1)).padStart(2,'0');left.textContent=alive.length
  record.textContent=historyList.length?historyList.length+' eliminated · latest 250 shown':'Eliminations will appear here after the first spin.'
  log.innerHTML=historyList.slice(-250).reverse().map(({w,l,a,b,gain,chance,ot},i)=>'<div class=line><em>#'+(historyList.length-i)+'</em><span>'+(chance<=.25?'<em>UPSET · '+percent(chance)+'</em><br>':'')+T[w].displayName+' <small>def.</small> '+T[l].displayName+(gain?'<small class=rating>+'+gain+' Elo</small>':'')+'</span>'+a+' – '+b+(ot?.length?' OT':'')+'</div>').join('')
- calculateStandings();seasonPanel();standings();map();controls()
+ calculateStandings();seasonPanel();standings();map();metrics();controls()
 }
 const markObserver=new MutationObserver(changes=>{
  for(const change of changes)for(const node of change.addedNodes){
@@ -870,7 +899,7 @@ function standings(){
  ranks.innerHTML=results.slice(0,rankLimit).map(i=>{
   const stats=[T[i].rating!==undefined?(T[i].rating==null?'Unrated':'MP '+T[i].rating):'RUS',T[i].g+' · '+(T[i].fmt==='?'?'Format TBD':T[i].fmt+'-man'),groups[i].length+' held',wins[i]+'W']
   if(currentStats.avenged[i])stats.push(currentStats.avenged[i]+' avenged')
-  if(odds.value==='dynamic')stats.push('Elo '+liveElo[i]+(liveElo[i]===baseElo[i]?'':' ('+(liveElo[i]>baseElo[i]?'+':'')+(liveElo[i]-baseElo[i])+')'))
+  if(['dynamic','underdog'].includes(odds.value))stats.push('Elo '+liveElo[i]+(liveElo[i]===baseElo[i]?'':' ('+(liveElo[i]>baseElo[i]?'+':'')+(liveElo[i]-baseElo[i])+')'))
   if(odds.value==='elo')stats.push('Elo '+baseElo[i])
   if(T[i].pro&&odds.value!=='fair'){
    const {value,seats,pct,years}=T[i].pro
@@ -1687,7 +1716,7 @@ async function drawNeighbor(a,list,direct=false,order=sequence(list)){
   info.textContent=T[a].displayName+' vs '+T[i].displayName
   tick(last)
   if(last){
-   phase.textContent=alive.length===2?'Championship':rivals(a,i)?'Rivalry game':'Battle preview'
+   phase.textContent=alive.length===2?'Championship':rivals(a,i)?traditional(a,i)?'Rivalry game':'Local showdown':'Battle preview'
    spin.textContent='Matchup set'
    const p=winChance(multiplierGap(a,i,odds.value!=='fair'))
    const pct=Math.round(p*100)
@@ -1814,13 +1843,16 @@ function startAway(){
 function advanceAway(){
  if(!away||busy)return
  clearTimeout(timer)
+ let waiting=null
  const now=Date.now(),before=away.count
  while(playing&&alive.length>1&&away.next<=now){
   const a=pick(alive),adjacent=new Set()
   for(const i of groups[a])for(const j of T[i].adj)if(owner[j]!==a)adjacent.add(owner[j])
-  const h=battle(a,pick([...adjacent]),odds.value!=='fair')
+  const b=pick([...adjacent])
+  if(a===favorite||b===favorite){waiting=[a,b];pauseGame();break}
+  const h=battle(a,b,odds.value!=='fair')
   const gain=award(h)
-  if(odds.value==='dynamic')h.gain=gain
+  if(['dynamic','underdog'].includes(odds.value))h.gain=gain
   historyList.push(h)
   for(const i of groups[h.l]){owner[i]=h.w;groups[h.w].push(i)}
   groups[h.l]=[]
@@ -1829,10 +1861,11 @@ function advanceAway(){
   away.next+=away.interval+(h.ot.length*3440+(alive.length===4?1900:0))/+speed.value
  }
  if(before!==away.count)storeSetting(key,historyList)
- if(skipVisuals()&&alive.length>1){
+ if(!waiting&&skipVisuals()&&alive.length>1){
   timer=setTimeout(advanceAway,Math.max(1,away.next-Date.now()))
   return
  }
+ if(waiting){away=null;update();draw();stagePair(...waiting);return}
  const count=historyList.length-away.initial
  away=null
  if(count){
@@ -1945,9 +1978,104 @@ function spinWheel(ix){
   visualFrame(frame)
  })
 }
+const league=window.rusLeague
+const storedFavorite=readSetting('rusFavorite','')
+let favorite=roster.find(i=>league.identity(T[i])===storedFavorite)??-1
+let queuedPair=null
+const followKey='rusFootballFinals2'
+function stagePair(a,b){
+ pauseGame();clearAnnouncement();nextDraw=null;queuedPair=[a,b]
+ phase.textContent='Favorite up next'
+ title.textContent=T[a].displayName+' vs '+T[b].displayName
+ detail.textContent='Paused before the roll'
+ spin.textContent='Play matchup';spin.disabled=false
+ info.textContent=title.textContent
+ controls();metrics()
+}
+function metrics(){
+ const box=byId('metrics'),i=favorite
+ box.replaceChildren()
+ if(i<0)return
+ const out=!groups[i].length
+ const weight=j=>odds.value==='fair'?1:10**((rating(j)-1500)/800)
+ const chance=out?0:100*weight(i)/alive.reduce((sum,j)=>sum+weight(j),0)
+ const rank=out?roster.length-historyList.findIndex(h=>h.l===i):1+alive.filter(j=>area[j]>area[i]).length
+ const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
+ line('b','★ '+T[i].n+' · '+T[i].city+', '+T[i].state+' · '+(out?'Eliminated':alive.length===1?'Champion':'Alive'))
+ line('span','Elo '+baseElo[i]+' → '+liveElo[i]+' · '+wins[i]+' wins · '+groups[i].length+' held · #'+rank+(out?' finish':' by area'))
+ line('span','Title estimate '+(chance>0&&chance<.01?'<0.01':+chance.toFixed(2))+'% · '+(odds.value==='fair'?'Equal share':'Elo share of survivors'))
+ line('button','Locate').onclick=()=>locate(i)
+ if(!out&&alive.length>1){
+  const jump=line('button',queuedPair?'Play matchup':'Next battle »');jump.id='jump';jump.disabled=busy
+  jump.onclick=()=>queuedPair?manualSpin():advance(true)
+  if(queuedPair)line('span',queuedPair.map(j=>T[j].displayName).join(' vs '))
+ }
+}
+function finalLog(){
+ const h=historyList.at(-1)
+ if(!h)return
+ let id=readSetting(key+'-final',null)
+ if(id)return
+ id=Date.now()
+ const row={id,field:division,n:roster.length,w:T[h.w].displayName,l:T[h.l].displayName,score:h.a+'–'+h.b}
+ if(storeSetting(followKey,[row,...readSetting(followKey,[])].slice(0,100)))storeSetting(key+'-final',id)
+}
+function reportSeason(){
+ pauseGame()
+ const body=byId('ledgerBody');body.replaceChildren()
+ function head(text){const el=document.createElement('h3');el.textContent=text;body.append(el)}
+ function row(title,text){
+  const el=document.createElement('div'),b=document.createElement('strong');el.className='entry';b.textContent=title;el.append(b,document.createElement('br'),text);body.append(el)
+ }
+ const split={region:t=>league.regionOf(t.state),size:league.band,sector:t=>league.sectorOf(t.sid)}[cfg.kind]
+ function summaryBy(fn){
+  const totals=new Map()
+  for(let i of roster){
+   const name=fn(T[i])||'Unknown'
+   if(!totals.has(name))totals.set(name,{n:0,left:0,land:0})
+   const r=totals.get(name);r.n++;if(groups[i].length)r.left++;r.land+=groups[i].length
+  }
+  for(const [k,r] of [...totals].sort((a,b)=>b[1].land-a[1].land))row(k+' · '+r.left+' / '+r.n+' alive',Math.round(100*r.left/r.n)+'% surviving · '+r.land.toLocaleString()+' territories')
+ }
+ if(split){head(division);summaryBy(split)}
+ head('Recent finals · this browser')
+ const finals=readSetting(followKey,[])
+ if(!finals.length)row('No finals yet','Finish a tournament to record the result.')
+ for(const f of finals)row('♛ '+f.w+' over '+f.l+' · '+f.score,f.field+' · '+f.n+' schools · '+new Date(f.id).toLocaleDateString())
+ head('Biggest upsets · current field')
+ const surprises=historyList.filter(h=>h.chance<.5).sort((a,b)=>a.chance-b.chance).slice(0,10)
+ if(!surprises.length)row('No upsets yet','Winners below 50% pregame odds appear here.')
+ for(const h of surprises)row(T[h.w].displayName+' beat '+T[h.l].displayName,percent(h.chance)+' win chance · '+h.a+'–'+h.b)
+ head('State survival');summaryBy(t=>t.state)
+ byId('ledger').showModal()
+}
+function setupTracker(){
+ const input=byId('findClub'),club=byId('club')
+ byId('reportBtn').onclick=reportSeason
+ byId('followBtn').onclick=()=>{pauseGame();club.showModal();input.value='';input.oninput();input.focus()}
+ byId('unfollow').onclick=()=>{favorite=-1;storeSetting('rusFavorite','');club.close();metrics()}
+ input.oninput=()=>{
+  const q=input.value.trim().toUpperCase(),list=byId('matches');list.replaceChildren()
+  for(const i of roster){
+   if(!league.identity(T[i]).toUpperCase().includes(q))continue
+   const b=document.createElement('button')
+   b.textContent='★ '+T[i].n+' · '+T[i].city+', '+T[i].state+(groups[i].length?'':' · Out')
+   b.onclick=()=>{favorite=i;storeSetting('rusFavorite',league.identity(T[i]));club.close();metrics();locate(i)}
+   list.append(b);if(list.children.length===60)break
+  }
+  if(!list.children.length)list.textContent='No match in this field.'
+ }
+}
+
 async function play(){
  if(busy||alive.length<2)return
  if(skipVisuals()){startAway();return}
+ let locked=queuedPair;queuedPair=null
+ if(!locked&&playing&&favorite>=0&&groups[favorite].length){
+  const a=pick(alive),b=pick(neighbors(a))
+  if(a===favorite||b===favorite){stagePair(a,b);return}
+  locked=[a,b]
+ }
  clearAnnouncement()
  duel.hidden=true
  duel.replaceChildren()
@@ -1960,9 +2088,12 @@ async function play(){
  nextDraw=null
  if(!direct){map();glide([-140,-385,2050,1440],680)}
  wheel.hidden=false;phase.textContent='Team draw';info.textContent='Tap a territory to inspect'
- const ix=ready?.ix??rand(alive.length),a=alive[ix]
+ const ix=locked?alive.indexOf(locked[0]):ready?.ix??rand(alive.length),a=alive[ix]
  await spinWheel(ix)
- const b=await drawNeighbor(a,ready?.list??neighbors(a),direct,ready?.order),h=battle(a,b,odds.value!=='fair')
+ const options=locked?neighbors(a):ready?.list??neighbors(a)
+ const order=locked?sequence(options):ready?.order
+ if(locked)order[order.length-1]=locked[1]
+ const b=await drawNeighbor(a,options,direct,order),h=battle(a,b,odds.value!=='fair')
  const closeup=view
  focus=[a,b];map()
  phase.textContent='Border battle';title.textContent='DICE ROLL';detail.textContent='Rolling three dice per team';spin.textContent='Rolling…'
@@ -1975,7 +2106,7 @@ async function play(){
  }
  cue('win',1)
  const gain=award(h)
- if(odds.value==='dynamic'){
+ if(['dynamic','underdog'].includes(odds.value)){
   h.gain=gain
   detail.textContent+=' · Elo '+(liveElo[h.w]-gain)+' → '+liveElo[h.w]+' (+'+gain+')'
  }
@@ -2013,10 +2144,11 @@ async function play(){
   else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
 }
-function champion(){away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(odds.value==='dynamic'?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
+function champion(){finalLog();away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(['dynamic','underdog'].includes(odds.value)?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
 auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
-setupSeason();installExtras();update();draw();document.fonts.ready.then(()=>{if(!busy)draw()});if(alive.length===1)champion();else if(alive.length===4)finalFour()
+if(cfg.picks)storeSetting('rusLastCustom27',cfg)
+setupTracker();setupSeason();installExtras();update();draw();document.fonts.ready.then(()=>{if(!busy)draw()});if(alive.length===1)champion();else if(alive.length===4)finalFour()
 
 window.rusReady=true;
