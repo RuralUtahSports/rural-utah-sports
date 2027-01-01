@@ -475,10 +475,10 @@ function openReplay(){
  pauseGame();stopReplay()
  const slider=byId('scrub')
  slider.max=historyList.length;slider.value=0
- if(!logos.length&&T.length<=1200)for(const t of T){const im=new Image();im.src=t.l;logos.push(im)}
+ if(!logos.length&&T.length<=1200)for(const i of ids)logos.push(picture(i))
  byId('cinema').showModal()
  runReplay()
- Promise.allSettled(logos.map(im=>im.decode())).then(()=>{if(byId('cinema').open)replayFrame()})
+ Promise.allSettled(logos.map(async(im,i)=>{await getMark(i);await im.decode()})).then(()=>{if(byId('cinema').open)replayFrame()})
 }
 function installExtras(){
  byId('undo').onclick=undoBattle
@@ -494,7 +494,7 @@ async function makeGraphic(){
  const champ=king,final=historyList.at(-1),team=T[champ],img=new Image()
  const art=byId('art'),save=byId('saveArt'),share=byId('shareArt')
  share.hidden=true;save.hidden=true;posterFile=null
- img.src=team.l
+ img.src=await getMark(champ)
  await Promise.allSettled([img.decode(),document.fonts.load('100px B')])
  if(alive.length!==1||final!==historyList.at(-1))return
  const cv=document.createElement('canvas');cv.width=1080;cv.height=1350
@@ -521,7 +521,7 @@ async function makeGraphic(){
  c.save();c.shadowColor='#0009';c.shadowBlur=20
  if(img.naturalWidth){
   const k=354/Math.max(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k
-  if(team.logo){c.fillStyle='white';c.beginPath();c.roundRect(345,339,390,390,28);c.fill()}
+
   c.drawImage(img,540-w/2,534-h/2,w,h)
  }
  c.restore()
@@ -846,9 +846,16 @@ function update(){
  log.innerHTML=historyList.slice(-250).reverse().map(({w,l,a,b,gain,chance,ot},i)=>'<div class=line><em>#'+(historyList.length-i)+'</em><span>'+(chance<=.25?'<em>UPSET · '+percent(chance)+'</em><br>':'')+T[w].n+' <small>def.</small> '+T[l].n+(gain?'<small class=rating>+'+gain+' Elo</small>':'')+'</span>'+a+' – '+b+(ot?.length?' OT':'')+'</div>').join('')
  calculateStandings();seasonPanel();standings();map();controls()
 }
+const markObserver=new MutationObserver(changes=>{
+ for(const change of changes)for(const node of change.addedNodes){
+  if(node.nodeType!==1||node instanceof SVGElement||!node.isConnected)continue
+  for(const el of node.querySelectorAll('img[data-school]'))fillMark(el,+el.dataset.school)
+ }
+})
+markObserver.observe(document.body,{subtree:true,childList:true})
 function badge(i){
  const t=T[i]
- return `<div class="badge${t.logo?' schoolBadge':''}" style="background:${t.c}"><span hidden>${t.tag}</span><img alt="" src="${t.l}" onerror="this.previousElementSibling.hidden=false;this.remove()"></div>`
+ return `<div class="badge${t.logo?' schoolBadge':''}" style="background:transparent"><span hidden>${t.tag}</span><img alt="" data-school="${i}" onerror="this.previousElementSibling.hidden=false;this.remove()"></div>`
 }
 let rankLimit=100
 function standings(){
@@ -941,6 +948,89 @@ countySwitch.onclick=()=>{
  wideState=null
  repaint()
 }
+// Build a transparent game sprite on first use. Leave the source files intact.
+const markCanvas=document.createElement('canvas')
+const markCtx=markCanvas.getContext('2d',{willReadFrequently:true})
+function schoolSprite(source){
+ const scale=Math.min(1,144/Math.max(source.naturalWidth,source.naturalHeight))
+ const w=Math.max(1,Math.round(source.naturalWidth*scale)),h=Math.max(1,Math.round(source.naturalHeight*scale))
+ const W=markCanvas.width=w+8,H=markCanvas.height=h+8
+ markCtx.drawImage(source,4,4,w,h)
+ const frame=markCtx.getImageData(0,0,W,H),d=frame.data
+ const neutral=i=>d[4*i+3]>235&&Math.min(d[4*i],d[4*i+1],d[4*i+2])>=229
+ const at=(x,y)=>(y+4)*W+x+4
+ const corners=[at(0,0),at(w-1,0),at(0,h-1),at(w-1,h-1)]
+ // Also accept a uniform off-white matte when at least three corners agree.
+ const close=(i,k)=>d[i*4+3]>235&&Math.max(...[0,1,2].map(j=>Math.abs(d[i*4+j]-d[k*4+j])))<=22
+ const pale=corners.find(i=>d[4*i+3]>235&&Math.min(d[4*i],d[4*i+1],d[4*i+2])>=185&&
+  d[i*4]+d[i*4+1]+d[i*4+2]>=660&&corners.filter(k=>close(k,i)).length>=3)
+ let white=pale===undefined||neutral(pale)?neutral:i=>close(i,pale)
+ if(w>8&&h>8&&corners.every(i=>d[i*4+3]>235&&Math.min(d[i*4],d[i*4+1],d[i*4+2])>189)&&
+    [at(2,2),at(w-3,2),at(2,h-3),at(w-3,h-3)].every(neutral)){
+  white=i=>neutral(i)||(d[i*4+3]>235&&(i%W<6||i%W>=W-6||i<6*W||i>=(H-6)*W)&&
+    Math.min(d[i*4],d[i*4+1],d[i*4+2])>189)
+ }
+ const perimeter=[]
+ for(let x=0;x<w;x++)perimeter.push(at(x,0),at(x,h-1))
+ for(let y=1;y<h-1;y++)perimeter.push(at(0,y),at(w-1,y))
+ // A transparent source may contain a white mascot touching the edge.
+ if(corners.filter(white).length>=2&&perimeter.filter(white).length>=perimeter.length*.26){
+  const stack=[]
+  function visit(i){
+   if(!white(i))return
+   d[i*4+3]=0;stack.push(i)
+  }
+  perimeter.forEach(visit)
+  while(stack.length){
+   const p=stack.pop()
+   visit(p-1);visit(p+1);visit(p-W);visit(p+W)
+  }
+  let remaining=0
+  for(let j=3;j<d.length;j+=4)if(d[j]>85)remaining++
+  if(remaining<w*h*.035)return source.src
+ }else if(corners.every(i=>d[4*i+3]>235))return source.src
+ // A narrow light keyline and dark outer edge keep the mark visible on any turf.
+ const radius=Math.max(1,Math.round(Math.max(w,h)/60))
+ const alpha=new Uint8Array(W*H)
+ for(let i=0;i<alpha.length;i++)alpha[i]=d[i*4+3]
+ let mask=alpha
+ for(let pass=0;pass<=radius;pass++){
+  const next=mask.slice()
+  for(let i=W+1;i<mask.length-W-1;i++){
+   if(mask[i]===255)continue
+   const a=Math.max(mask[i],mask[i-1],mask[i+1],mask[i-W],mask[i+W])
+   next[i]=a
+   if(a<=mask[i])continue
+   const j=i*4,tint=pass===radius?19:255,opacity=pass===radius?.84:1
+   const before=d[j+3],add=(a-before)*opacity
+   if(add<=0)continue
+   for(let k=j;k<j+3;k++)d[k]=(d[k]*before+tint*add)/(before+add)
+   d[j+3]=before+add
+  }
+  mask=next
+ }
+ markCtx.putImageData(frame,0,0)
+ return markCanvas.toDataURL()
+}
+function getMark(i){
+ const t=T[i]
+ if(t.markPromise)return t.markPromise
+ if(!t.logo&&t.ut==null&&!t.l.startsWith('data:image/webp'))return Promise.resolve(t.l)
+ t.markPromise=new Promise(resolve=>{
+  const src=new Image()
+  src.onload=()=>{
+   try{t.l=schoolSprite(src)}catch{}
+   resolve(t.l)
+  }
+  src.onerror=()=>resolve(t.l)
+  src.src=t.l
+ })
+ return t.markPromise
+}
+function fillMark(el,i){
+ getMark(i).then(url=>{if(el.isConnected)el.src=url})
+}
+
 const pictures=new Map()
 let paintedView=null,boardReady=false,mapNodes,paintFrame=0,moving=false,activePair=[],fadeLayer
 function repaint(){
@@ -959,7 +1049,7 @@ function picture(i){
    if((size*k>2.8||focus.includes(i)||i===king)&&Math.abs(a-x-w/2)<=atlas.clientWidth/(2*k)+size&&Math.abs(b-y-h/2)<=atlas.clientHeight/(2*k)+size)repaint()
   };if(T.length>1200&&byId('cinema').open)image.addEventListener('load',()=>{
    if(!replayPaint&&byId('cinema').open)replayPaint=requestAnimationFrame(()=>{replayPaint=0;if(byId('cinema').open)replayFrame()})
-  });image.src=T[i].l
+  });getMark(i).then(url=>{image.src=url})
   pictures.set(i,image)
  }
  return pictures.get(i)
@@ -1076,11 +1166,7 @@ function renderMap(canvas,box,bright=false,dirty=null){
   const img=picture(i)
   c.save();c.globalAlpha=alpha(i);c.translate(a,b);c.scale(size/100,size/100)
   if(img.complete&&img.naturalWidth){
-   if(T[i].logo){
-    c.fillStyle='#fff';c.strokeStyle='#0d1929';c.lineWidth=3
-    c.beginPath();c.roundRect(-49,-49,98,98,16);c.fill();c.stroke()
-   }
-   const factor=(T[i].logo?86:100)/Math.max(img.naturalWidth,img.naturalHeight),u=img.naturalWidth*factor,v=img.naturalHeight*factor
+   const factor=100/Math.max(img.naturalWidth,img.naturalHeight),u=img.naturalWidth*factor,v=img.naturalHeight*factor
    c.drawImage(img,-u/2,-v/2,u,v)
   }
   else{c.font='68px B';c.textAlign='center';c.fillStyle='white';c.fillText(T[i].tag,0,21,104)}
@@ -1102,7 +1188,7 @@ function initMap(){
  atlas.classList.toggle('dense',expanded)
  const emblem=(t,i)=>`<g data-logo="${i}"><g>
   <text display="none"  x="0" y="21" text-anchor="middle" font-family="B" font-size="68" stroke="#07111d" stroke-width="9" paint-order="stroke" fill="white">${t.tag}</text>
-  ${t.logo?'<rect x="-53" y="-53" width="106" height="106" rx="12" fill="white" stroke="#0d1929" stroke-width="3"/>':''}
+
   <image x="-50" y="-50" width="100" height="100" onerror="this.previousElementSibling.removeAttribute('display');this.remove()" style="filter:${t.n==="ALA"?"none":"drop-shadow(0 1px 1px #0009)"}"/>
   <path class="crown" display="none" fill="#ffca38" stroke="#43220a" stroke-linejoin="round" stroke-width="3" d="M-26 -43L-33 -67L-13 -57L0 -76L13 -57L33 -67L26 -43Z M-25 -38H25"/>
  </g></g>`
@@ -1130,7 +1216,7 @@ function preparePair(pair){
  for(const el of mapNodes.emblems.children){
   const i=+el.dataset.logo,{center:[x,y],size}=placement(i)
   el.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${size/100})`)
-  el.querySelector('image').setAttribute('href',T[i].l)
+  getMark(i).then(url=>el.querySelector('image').setAttribute('href',url))
   if(king===i)el.querySelector('.crown').removeAttribute('display')
  }
  paint(board,view)
@@ -1189,7 +1275,7 @@ function draw(rot=0){
  c.restore();function circle(r,fill,line,width){c.beginPath();c.arc(450,450,r,0,pi*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=line;c.lineWidth=width;c.stroke()}
  circle(432,null,'#e0e6ed',10);circle(440,null,'#42536a',5);circle(N>=140?265:133,'#0a1422','#f6ba3e',8);
  }
- byId('hub').style.backgroundImage=''
+ delete byId('hub').dataset.mark;byId('hub').style.backgroundImage=''
  byId('hub').classList.toggle('big',N>=140)
  byId('hub').innerHTML='<b class="'+(level.length>2?'wide':'')+'">'+level+'</b><em>'+N+' TEAMS</em>'
 }
@@ -1707,7 +1793,11 @@ function spinWheel(ix){
    if(t===1||previous===null||sector!==previous&&now-lastLabel>=45){
    lastLabel=now
    title.textContent=T[candidate].n
-   if(n>=140)byId('hub').style.backgroundImage='url('+T[candidate].l+')'
+   if(n>=140){
+    const hub=byId('hub')
+    hub.dataset.mark=String(candidate)
+    getMark(candidate).then(url=>{if(hub.dataset.mark===String(candidate))hub.style.backgroundImage='url('+url+')'})
+   }
    }
    // Sample actual crossings so a crowded wheel never sounds like a buzz.
    if(sector!==(previous??0) && now-lastClick>=45+90*t*t && now-start<duration-55){

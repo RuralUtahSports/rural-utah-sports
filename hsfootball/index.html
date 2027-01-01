@@ -31,7 +31,7 @@
 @media(max-width:370px){.cube{--edge:11vw}.cube,.side{padding:4px}.score .dice{gap:4px}.math{font-size:17px}.score b{font-size:16px}}
 .rating{display:block;color:var(--gold);font:13px B;letter-spacing:.4px;margin-top:2px}#atlas.national #stateLines path:first-child{stroke-width:1.85px}
 #atlas.national #stateLines path:last-child{stroke-width:.95px}
- .schoolBadge img{background:white;border-radius:16%;padding:2px;box-shadow:0 0 0 1px #13223688}
+ .schoolBadge img{background:transparent;object-fit:contain}
 </style><style>.actions{display:flex;gap:8px;margin-top:10px}
 .actions button{flex:1;background:#0c1521;color:#cfdaea}
 #leader,#saveArt{display:inline-block;background:#ffbf36;color:#101a29;border:none;font:18px B;padding:8px 14px;border-radius:6px;text-decoration:none}
@@ -511,7 +511,7 @@ body:not(.film) .layout {
    window.rusBorders=borders
    note.textContent='Building territories…'
    const engine=document.createElement('script')
-   engine.src='game.js'
+   engine.src='game.js?v=clear1'
    engine.onload=()=>{if(window.rusReady)dialog.close();else failed()}
    engine.onerror=failed
    document.body.appendChild(engine)
