@@ -1,6 +1,6 @@
 # 2026 Football Player Statistics Audit
 
-Generated: 2027-01-01T15:26:34.982Z
+Generated: 2027-01-01T17:02:47.466Z
 
 **118 schools · 6440 roster IDs · 4065 athletes with reported stats · 6926 category rows.**
 
