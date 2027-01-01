@@ -913,13 +913,18 @@ function standings(){
 }
 filter.oninput=()=>{rankLimit=100;standings();ranks.scrollTop=0}
 const cache=new Map()
+// Campus spacing can be tiny even when the surrounding territory is large.
+// Fit each mark to an interior square, retaining single-cell fits across draws.
+const homeFits=[],fitGrid=new Uint16Array(36*36)
 function placement(i,cells=groups[i]){
- if(cells.length===1)return T[i]
- const id=cells.join(',')
- if(cache.has(id))return cache.get(id)
+ const single=cells.length===1
+ if(single&&homeFits[cells[0]])return homeFits[cells[0]]
+ const id=single?null:cells.join(',')
+ if(!single&&cache.has(id))return cache.get(id)
+ const resolution=single?32:192
  const rings=cells.flatMap(k=>T[k].parts.filter(p=>k!==345||!isD1||p[0][1]<720)),pts=rings.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
- const x0=xs.reduce((a,b)=>Math.min(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),unit=Math.max(xs.reduce((a,b)=>Math.max(a,b))-x0,ys.reduce((a,b)=>Math.max(a,b))-y0)/192
- const N=196, grid=new Uint16Array(N*N)
+ const x0=xs.reduce((a,b)=>Math.min(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),unit=Math.max(xs.reduce((a,b)=>Math.max(a,b))-x0,ys.reduce((a,b)=>Math.max(a,b))-y0)/resolution
+ const N=resolution+4, grid=single?fitGrid.fill(0):new Uint16Array(N*N)
  let sx=0,sy=0,count=0
  for(const poly of rings){
   let rows=Array.from({length:N},()=>[])
@@ -940,9 +945,10 @@ function placement(i,cells=groups[i]){
  for(let y=1;y<N;y++)for(let x=1;x<N;x++){
   let k=y*N+x;if(!grid[k])continue
   let side=grid[k]=1+Math.min(grid[k-1],grid[k-N],grid[k-N-1])
-  let cx=x-(side+1)/2,cy=y-(side+1)/2,score=side-.62*Math.hypot(cx-sx/count,cy-sy/count)
-  if(score>best){best=score;result={center:[x0+cx*unit,y0+cy*unit],size:Math.min(230,side*unit*.83)}}
+  let cx=x-(side+1)/2,cy=y-(side+1)/2,score=side-.34*Math.hypot(cx-sx/count,cy-sy/count)
+  if(score>best){best=score;result={center:[x0+cx*unit,y0+cy*unit],size:Math.min(230,Math.max(.5,side-1)*unit*.81)}}
  }
+ if(single)return homeFits[cells[0]]=result
  if(cache.size>=4096)cache.delete(cache.keys().next().value)
  cache.set(id,result);return result
 }
@@ -1266,6 +1272,11 @@ function paint(canvas,box,bright=false){
  c.clearRect(0,0,canvas.width,canvas.height);c.drawImage(wideMap,0,0)
  if(canvas===board){boardReady=true;paintedView=box}
 }
+// Use CSS pixels for the close-up cap, including animated capture overlays.
+function markSize(size,k=Math.min(atlas.clientWidth/view[2],atlas.clientHeight/view[3])){
+ const cap=Math.min(90,atlas.clientWidth*.16,atlas.clientHeight*.21)
+ return Math.min(size,cap/k)
+}
 function renderMap(canvas,box,bright=false,dirty=null){
  const W=atlas.clientWidth,H=atlas.clientHeight
  if(!W||!H)return
@@ -1323,7 +1334,7 @@ function renderMap(canvas,box,bright=false,dirty=null){
  for(const r of states)if(visible(r))outline(r.path,'#ffd15b',overview?1.55:2.65)
  if(!names)for(const i of alive){
   if(activePair.includes(i))continue
-  const {center:[a,b],size}=placement(i)
+  const {center:[a,b],size:fit}=placement(i),size=markSize(fit,k)
   if(size*k<=(canvas===board||canvas===wideMap||bright?2.8:7)&&!focus.includes(i)&&i!==king)continue
   if(!visible({x:a-size,y:b-size,u:a+size,v:b+size}))continue
   const img=picture(i)
@@ -1378,7 +1389,7 @@ function preparePair(pair){
  mapNodes.emblems.innerHTML=pair.map(i=>mapNodes.emblem(T[i],i)).join('')
  for(const el of mapNodes.emblems.children){
   const i=+el.dataset.logo,{center:[x,y],size}=placement(i)
-  el.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${size/100})`)
+  el.firstElementChild.setAttribute('transform',`translate(${x} ${y}) scale(${markSize(size)/100})`)
   getMark(i).then(url=>el.querySelector('image').setAttribute('href',url))
   if(king===i)el.querySelector('.crown').removeAttribute('display')
  }
@@ -1927,12 +1938,12 @@ async function capture(w,l){
    wave.setAttribute('r',.01+radius*1.18*ease(t/.79))
    if(t<.55)disintegrate(ease(t/.51))
    loser.setAttribute('opacity',1-ease(t/.55))
-   const f=ease((t-.28)/.70),size=from.size+(to.size-from.size)*f
+   const f=ease((t-.28)/.70),size=markSize(from.size)+(markSize(to.size)-markSize(from.size))*f
    if(!moved&&t>=.28&&!names){
     moved=true
     cue('move',Math.max(.46,duration*(.98-t)/1000))
    }
-   winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${size/100})`)
+   winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${markSize(size)/100})`)
    if(t>.65)fadeLayer.style.opacity=ease((t-.65)/.35)
    if(t<1)visualFrame(frame);else resolve()
   }
