@@ -2103,7 +2103,7 @@ async function capture(w,l){
     moved=true
     cue('move',Math.max(.46,duration*(.98-t)/1000))
    }
-   winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${markSize(size)/100})`)
+   winner.setAttribute('transform',`translate(${x+(tx-x)*f} ${y+(ty-y)*f}) scale(${size/100})`)
    if(t>.65)fadeLayer.style.opacity=ease((t-.65)/.35)
    if(t<1)visualFrame(frame);else resolve()
   }
@@ -2465,11 +2465,13 @@ async function play(){
   }
   await capture(h.w,h.l)
  }catch(error){console.warn('Map transition skipped',error)}
+ // Repaint the merged territory before the result pause can show the old positions.
+ transfer(h.w,h.l);if(h.rebel)owner[h.l]=h.l;focus=[];update();inspect(h.w);
  if(portrait&&playing){
   const hold=62500/clipBattles-(performance.now()-clipStart)
   if(hold>0)await new Promise(done=>setTimeout(done,Math.ceil(hold)))
  }
- transfer(h.w,h.l);if(h.rebel)owner[h.l]=h.l;focus=[];update();inspect(h.w);busy=false;spin.disabled=odds.disabled=false;spin.textContent='Spin again'
+ busy=false;spin.disabled=odds.disabled=false;spin.textContent='Spin again'
  // Resolve the actual opponent against the committed borders. A new roster
  // after undo, replay, reset or a batch invalidates this draw automatically.
  if(pending&&pace()===10&&alive[pending.ix]===pending.a&&!away){
