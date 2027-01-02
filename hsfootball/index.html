@@ -451,7 +451,19 @@ body:not(.film) .layout {
 <dialog id=rules><h2>Last team standing</h2><p>Gold marks state borders. Dashed cyan marks county boundaries where available. White lines separate teams. Toggle Counties to hide or show the cyan lines.</p><p>Spin to draw a surviving team. The attacker is outlined in gold. The red highlight cycles clockwise through bordering teams. Each neighboring team has an equal chance to defend, even if it shares several borders.</p><p>Each team rolls three dice. Higher total takes the entire opposing empire. Ties go to sudden death. Each team rolls one unweighted die. Tied overtime rolls are discarded until one team wins. Only the deciding pair is added to the tied totals. Both Elo modes adjust dice totals by up to ±25% based on the rating gap. Equal odds removes Elo weighting. Optional home advantage multiplies the defender’s regulation score by 1.05 in any mode.</p><p><b>Dynamic Elo</b> starts from simulator ratings and counts every battle in this game, even if you switch modes. Equal teams exchange 32 points. Upsets earn more and favorites earn less. </p><p>Utah uses 2026 MaxPreps seeds. Imported numerical MaxPreps ratings convert to 1400 + 10 × rating. A missing value starts at 1400.</p><p><b>Fixed Elo</b> keeps the starting ratings fixed.</p><p>Win chances give each team half the tied outcomes. A winner with a 25% chance or less triggers an upset alert. The crown follows the largest share of map area.</p><p>Land shares use projected territory area on this map. Each school has one territory and one chance on the wheel. Separate campuses with their own teams remain distinct. A victory captures the opponent’s entire empire. Fast-forward uses the current odds and stops at four remaining teams. Undo reverses one battle at a time.</p><p>Leave this tab open with Auto Play on to continue quietly in the background. Battles advance at about one every 17 seconds at 1×, adjusted for speed. If the browser suspends the tab, it catches up on return. Pause before switching tabs to hold your place.</p><p>Replay pauses autoplay. Undo restores both teams, territories and ratings to the start of the last battle.</p><p> Tap a territory to inspect it. Imported school territories use nearest-site polygons. Disconnected areas can battle across gaps.</p>
 <p>Game options control map labels, highlighting, rivalries and animation. Simulated football scores translate dice results into football points without changing the winner. Sim to champion skips all pauses. State modes prefer bordering opponents and can reach the nearest eligible school if borders are blocked. Special modes pause in background tabs.</p><p>Underdog halves the Elo advantage while keeping ratings dynamic. The favorite title estimate weights surviving schools by Elo (10× per 800 points), without forecasting borders or home edge. Rankings use area in the current field. Nearby opponents within 15 miles get local introductions.</p><p>Selected rivalry games get a special introduction. Each time you beat a team, you avenge the teams it eliminated directly. Giant Killer tracks the least likely underdog win. Most Dominant counts direct wins.</p>
 <p>Cinematic mode hides extra controls for recording. Tap Exit or press Escape to return. Open Stats &amp; sims for records and season projections.</p><p>Each starting territory counts as one, regardless of size. Drag to pan, pinch with two fingers or use + and − to zoom, or tap a team in the standings to locate it. Progress saves in supported browsers. Reimport the same CSV files in the same order to resume a custom game.</p><button onclick="rules.close()">Got it</button></dialog>
-<dialog id=restart><h2>Start a new game?</h2><p>This resets only the selected game. Completed seasons stay in your all-time records.</p><div class=row><button onclick="restart.close()">Cancel</button><button id=newSeason>New game</button></div></dialog>
+<style>
+#restart{width:min(380px,92vw);padding:20px}
+#restart p{font:15px/1.45 Arial;color:#c5d5e7}
+#restart button{display:block;width:100%;margin:8px 0;padding:12px;font:20px B,Arial}
+#restart button[hidden]{display:none}
+#restart #newSeason{background:#ffab44;color:#081524}
+#restart #differentField{color:#88ecff}
+</style>
+<dialog id=restart aria-labelledby=restartTitle><h2 id=restartTitle>New game</h2><p id=restartNote></p>
+<button id=newSeason>Play again · same field</button>
+<button id=differentField>Choose a different field</button>
+<button onclick="this.closest('dialog').close()">Cancel</button></dialog>
+
 <style>
 #opening{padding:clamp(18px,4vw,32px);width:460px;max-width:94vw;background:#101e31;color:#f8fbff;border:1px solid #405670;border-radius:20px;box-shadow:0 24px 100px #0008}
 #opening::backdrop{background:radial-gradient(ellipse at top,#173853,#060f1c 78%)}
@@ -717,7 +729,7 @@ body:not(.film) .layout {
    window.rusBorders=borders
    note.textContent='Building territories…'
    const engine=document.createElement('script')
-   engine.src='game.js?v=season27e'
+   engine.src='game.js?v=rematch27b'
    engine.onload=()=>{if(window.rusReady)dialog.close();else failed()}
    engine.onerror=failed
    document.body.appendChild(engine)

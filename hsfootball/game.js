@@ -786,10 +786,55 @@ function allRecords(){
  }
  return list
 }
-function newSeason(){
+function showRestart(){
  if(busy)return
- if(alive.length===1&&!storeSetting(archiveKey,allRecords()))return
- try{localStorage.removeItem(key+'-final');localStorage.removeItem(key);sessionStorage.setItem(hsKey+'-next',JSON.stringify(cfg));location.reload()}catch{byId('saveWarning').hidden=false}
+ pauseGame()
+ const done=finished()
+ byId('restartTitle').textContent=done?'New game':'Reset this game?'
+ byId('restartNote').textContent=division+' · '+roster.length.toLocaleString()+' schools. '+(done?'Play again with the same schools or pick another field.':'Starting over clears this field’s progress.')
+ byId('newSeason').textContent=done?'Play again · same field':'Start over'
+ byId('differentField').hidden=!done
+ byId('restart').showModal()
+}
+function newSeason(different=false){
+ if(busy)return
+ pauseGame();away=null
+ const done=finished()
+ const records=done&&!allies?allRecords():null
+ // Release the saved replay before writing the career totals. A full
+ // browser store must never prevent starting a fresh in-memory season.
+ let saved=true
+ try{
+  localStorage.removeItem(key)
+  localStorage.removeItem(key+'-final')
+ }catch{saved=false}
+ if(records&&!storeSetting(archiveKey,records))saved=false
+ byId('restart').close()
+ if(different){
+  try{sessionStorage.removeItem(hsKey+'-next')}catch{}
+  if(!saved){byId('saveWarning').hidden=false;byId('saveWarning').textContent='Some records could not be saved on this device.'}
+  history.replaceState(null,'',location.pathname+location.search)
+  location.reload()
+  return
+ }
+ historyList=[];owner=startOwners.slice();focus=[];queuedPair=null;nextDraw=null
+ selectedLand=-1;wideState=null;rankLimit=100;filter.value=''
+ liveElo.splice(0,liveElo.length,...baseElo)
+ clearAnnouncement();byId('confetti').replaceChildren()
+ if(posterUrl)URL.revokeObjectURL(posterUrl)
+ posterUrl=posterFile=null;byId('art').removeAttribute('src')
+ byId('saveArt').removeAttribute('href');byId('poster').hidden=true
+ duel.replaceChildren();duel.hidden=true;wheel.hidden=false;duel.parentElement.classList.remove('showDice')
+ spin.disabled=auto.disabled=odds.disabled=false
+ spin.onclick=manualSpin;spin.textContent='Spin the wheel';auto.textContent='▶ Auto play'
+ phase.textContent='Team draw';title.textContent='WHO ATTACKS FIRST?'
+ detail.textContent='New game · '+roster.length.toLocaleString()+' schools'
+ info.textContent='Tap a territory to inspect'
+ if(!saved){byId('saveWarning').hidden=false;byId('saveWarning').textContent='Game restarted. Some records could not be saved on this device.'}
+ home();update();draw()
+ if(qualifiers&&alive.length===stateCount)nationalRound()
+ else if(alive.length===4&&!allies)finalFour()
+ atlas.scrollIntoView({block:'center'})
 }
 function records(){
  const {count,rows}=allRecords()
@@ -860,7 +905,9 @@ function setupSeason(){
  }
  byId('forecast').onclick=forecast
  byId('numbersDialog').onclose=()=>batch++
- byId('newSeason').onclick=newSeason
+ byId('newSeason').onclick=()=>newSeason()
+ byId('differentField').onclick=()=>newSeason(true)
+ byId('resetGame').onclick=showRestart
  byId('bonusNote').textContent=({custom:'Custom',champs:'Champions',reps:'States',region:'Regions',size:'Classes',sector:'Sector',cindy:'Cinderella'})[cfg.kind]||(!cfg.st&&cfg.expanded?'USA + D.C.':division)
 }
 function showPins(){
@@ -2410,15 +2457,15 @@ async function play(){
   else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
 }
-function champion(){finalLog();
+function champion(){spin.disabled=false;finalLog();
  if(allies){
-  pauseGame();home();controls();spin.disabled=false;spin.textContent='New game';spin.onclick=()=>restart.showModal()
+  pauseGame();home();controls();spin.disabled=false;spin.textContent='New game';spin.onclick=showRestart
   auto.disabled=odds.disabled=true;auto.textContent='Game over'
   phase.textContent='Winning state';title.textContent=stateName(king)+' OWNS THE MAP'
   detail.textContent=alive.length+' allied schools standing · 100% of map area'
   wheel.hidden=true;duel.hidden=false;duel.innerHTML=team(king);return
  }
- away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(['dynamic','underdog'].includes(odds.value)?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=()=>restart.showModal();wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
+ away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(['dynamic','underdog'].includes(odds.value)?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=showRestart;wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
 auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
