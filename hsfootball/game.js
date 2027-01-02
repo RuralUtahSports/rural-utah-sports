@@ -477,6 +477,7 @@ function confetti(){
  setTimeout(()=>host.replaceChildren(),4600)
 }
 function controls(){
+ if(byId("tikMode"))clipStatus()
  byId('champBtn').disabled=busy||finished()
  byId('settingsBtn').disabled=busy
  byId('qualBtn').hidden=!qualifiers||alive.length<=stateCount
@@ -1418,6 +1419,7 @@ function paint(canvas,box,bright=false){
 // Use CSS pixels for the close-up cap, including animated capture overlays.
 function markSize(size,k=Math.min(atlas.clientWidth/view[2],atlas.clientHeight/view[3])){
  const cap=Math.min(90,atlas.clientWidth*.16,atlas.clientHeight*.21)
+ if(portrait)return Math.min(size*1.22,cap*1.22/k)
  return Math.min(size*prefs.scalePick/100,cap*prefs.scalePick/100/k,size*1.22)
 }
 function renderMap(canvas,box,bright=false,dirty=null){
@@ -2000,6 +2002,7 @@ function wait(ms){
  })
 }
 function startAway(){
+ if(portrait){pauseGame();return}
  if(special){if(playing)pauseGame();return}
  if(away||!skipVisuals()||alive.length<2)return
  clearTimeout(timer)
@@ -2387,6 +2390,7 @@ function setupTracker(){
 }
 
 async function play(){
+ if(portrait&&(episodeBreak||!byId("clipCard").hidden))return
  if(busy||alive.length<2)return
  if(skipVisuals()){startAway();return}
  let locked=queuedPair;queuedPair=null
@@ -2454,6 +2458,7 @@ async function play(){
   if(list.length)nextDraw={roster:alive,ix:pending.ix,list,order:sequence(list)}
  }
  controls()
+ if(portrait&&historyList.length%5===0)pauseGame()
  if(finished()){champion();if(!instant())confetti()}
  else if(qualifiers&&alive.length===stateCount){nationalRound()}
  else{
@@ -2470,6 +2475,7 @@ async function play(){
   if(away)advanceAway()
   else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
  }
+ if(portrait&&(finished()||historyList.length%5===0)){showEpisode();clipStatus()}
 }
 function champion(){spin.disabled=false;finalLog();
  if(allies){
@@ -2480,10 +2486,103 @@ function champion(){spin.disabled=false;finalLog();
   wheel.hidden=true;duel.hidden=false;duel.innerHTML=team(king);return
  }
  away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(['dynamic','underdog'].includes(odds.value)?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=showRestart;wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
+
+// Portrait presentation reuses the live board, dice and season history.
+let portrait=false,episodeBreak=false
+function installPortrait(){
+ if(!document.getElementById('portraitStyles'))return
+ const layout=atlas.closest('.layout')
+ const entry=document.createElement('button')
+ entry.id='tikMode';entry.textContent='TikTok mode'
+ byId('settingsBtn').after(entry)
+ layout.insertAdjacentHTML('afterbegin',`
+ <div id="clipHead">
+  <div><small>RURAL UTAH SPORTS · <span id="clipCount"></span>/5</small><strong id="clipName"></strong></div>
+  <div><small>EPISODE</small><strong id="episode"></strong></div>
+  <div><small>TEAMS LEFT</small><strong id="remaining"></strong></div>
+ </div>
+ <div id="clipFoot"><button id="clipExit">Exit</button><button id="clipReview">Recap</button><button id="clipHome">Full map</button><button id="clipNext">Next episode →</button></div>
+ <div id="clipCard" hidden aria-live="polite"><small>RURAL UTAH SPORTS</small><strong id="clipSummary"></strong><div id="clipRows"></div><b id="clipOutro"></b></div>`)
+ byId('clipName').textContent=(division==='UT'?'Utah':division)+' Imperialism'
+ const card=byId('clipCard')
+ const review=byId('clipReview')
+ let nextFrom=null
+ function toggle(on){
+  pauseGame()
+  portrait=on
+  document.body.classList.toggle('portraitGame',on)
+  wideState=null
+  episodeBreak=false
+  card.hidden=true
+  if(!on&&!finished()){spin.disabled=busy;auto.disabled=false}
+  if(on&&historyList.length&&(finished()||historyList.length%5===0&&nextFrom!==historyList.at(-1)))showEpisode()
+  clipStatus()
+  requestAnimationFrame(()=>{home();repaint();if(!on)entry.focus()})
+ }
+ entry.onclick=()=>toggle(true)
+ byId('clipExit').onclick=()=>toggle(false)
+ byId('clipHome').onclick=home
+ review.onclick=()=>{
+  pauseGame()
+  if(card.hidden)showEpisode()
+  else card.hidden=true
+  clipStatus()
+ }
+ byId('clipNext').onclick=()=>{
+  nextFrom=historyList.at(-1);episodeBreak=false;card.hidden=true;clipStatus();home()
+  duel.hidden=true;duel.parentElement.classList.remove('showDice');wheel.hidden=false;draw()
+  spin.textContent='Spin the wheel'
+  title.textContent='WHO ATTACKS NEXT?';detail.textContent=alive.length+' teams left'
+  phase.textContent='Team draw'
+ }
+ document.addEventListener('keydown',e=>{
+  if(portrait&&e.key==='Escape'&&!document.querySelector('dialog[open]'))toggle(false)
+ })
+}
+function showEpisode(){
+ const n=historyList.length
+ if(!n)return
+ pauseGame()
+ episodeBreak=finished()||n%5===0
+ const start=Math.floor((n-1)/5)*5
+ byId('clipSummary').textContent='Episode '+(start/5+1)+' · '+(finished()?'Final results':'Recap')
+ const rows=byId('clipRows')
+ rows.replaceChildren()
+ for(const h of historyList.slice(start)){
+  const row=document.createElement('div')
+  const img=document.createElement('img');img.alt='';fillMark(img,h.w)
+  const names=document.createElement('span')
+  names.textContent=T[h.w].displayName+' over '+T[h.l].displayName
+  const score=document.createElement('b')
+  score.textContent=(prefs.football?footballScore(h):h.a+'–'+h.b)+(h.ot?.length?' OT':'')
+  row.append(img,names,score);rows.append(row)
+ }
+ byId('clipOutro').textContent=finished()?(allies?stateName(king):T[alive[0]].displayName)+' owns the map!':alive.length+' teams left · Who’s next?'
+ byId('clipCard').hidden=false
+}
+function clipStatus(){
+ byId('tikMode').disabled=busy
+ if(!portrait)return
+ const card=byId('clipCard'),n=historyList.length
+ if(!n){episodeBreak=false;card.hidden=true}
+ byId('episode').textContent=String(Math.floor(Math.max(0,n-Number(episodeBreak||finished()))/5)+1).padStart(2,'0')
+ byId('remaining').textContent=alive.length
+ byId('clipCount').textContent=n%5||(episodeBreak||finished()?5:0)
+ byId('clipReview').disabled=busy||!n||(!episodeBreak&&n%5===0)
+ byId('clipReview').textContent=card.hidden?'Recap':'Back'
+ byId('clipHome').hidden=!card.hidden||episodeBreak
+ byId('clipHome').disabled=busy
+ byId('clipNext').hidden=!episodeBreak||finished()
+ if(!finished()){
+  spin.disabled=busy||episodeBreak||!card.hidden
+  auto.disabled=episodeBreak||!card.hidden
+ }
+}
+
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
 auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
 if(cfg.picks)storeSetting('rusLastCustom27',cfg)
-setupOptions();setupTracker();setupSeason();installExtras();update();draw();document.fonts.ready.then(()=>{if(!busy)draw()});if(finished())champion();else if(qualifiers&&alive.length===stateCount)nationalRound();else if(alive.length===4&&!allies)finalFour()
+setupOptions();setupTracker();setupSeason();installExtras();installPortrait();update();draw();document.fonts.ready.then(()=>{if(!busy)draw()});if(finished())champion();else if(qualifiers&&alive.length===stateCount)nationalRound();else if(alive.length===4&&!allies)finalFour()
 
 window.rusReady=true;
