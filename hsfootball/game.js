@@ -1756,7 +1756,7 @@ async function glide(dest,ms){
  const aspect=(atlas.clientWidth||1)/(atlas.clientHeight||1)
  const fitted=Math.max(dest[3],dest[2]/aspect)
  dest=[dest[0]+(dest[2]-fitted*aspect)/2,dest[1]+(dest[3]-fitted)/2,fitted*aspect,fitted]
- const from=view,dt=ms/+speed.value
+ const from=view,dt=ms/pace()
  if(prefs.quality!=='full'||prefs.battery||window.matchMedia('(prefers-reduced-motion: reduce)').matches){setView(dest);return}
  // The previous view may be letterboxed. Match its visible footprint first.
  const ratio=dest[2]/dest[3],height=Math.max(from[3],from[2]/ratio)
@@ -1954,12 +1954,12 @@ async function tumble(slot,value){
    [0,0,-345,215,-20,.62],[.34,-10,-156,100,14,.77],
    [.68,0,-26,19,-6,.84],[.82,-4,8,-5,2,.94],[1,0,0,0,0,1]
   ].map(([offset,y,x,r,z,k])=>({offset,transform:'translateZ(-'+(slot.offsetWidth/2)+'px) translateY('+y+'px) scale3d('+[k,k,k].join(',')+') rotateX('+x+'deg) rotateY('+r+'deg) rotateZ('+z+'deg)'}))
-  const roll=body.animate(frames,{duration:500/+speed.value,easing:'cubic-bezier(.2,.28,.42,1)',fill:'forwards'})
+  const roll=body.animate(frames,{duration:500/pace(),easing:'cubic-bezier(.2,.28,.42,1)',fill:'forwards'})
   const finish=()=>roll.cancel()
   pendingVisuals.add(finish)
   try{await roll.finished.catch(()=>{})}finally{pendingVisuals.delete(finish)}
  }else await wait(500)
- cue('die',.28/Math.sqrt(+speed.value))
+ cue('die',.28/Math.sqrt(pace()))
  slot.innerHTML=pips(value)
  slot.className='cube'
  slot.setAttribute('aria-label',String(value))
@@ -1996,7 +1996,7 @@ function wait(ms){
  if(instant())return Promise.resolve()
  if(skipVisuals())return Promise.resolve()
  return new Promise(resolve=>{
-  const id=setTimeout(finish,ms/+speed.value)
+  const id=setTimeout(finish,ms/pace())
   function finish(){clearTimeout(id);pendingVisuals.delete(finish);resolve()}
   pendingVisuals.add(finish)
  })
@@ -2006,7 +2006,7 @@ function startAway(){
  if(special){if(playing)pauseGame();return}
  if(away||!skipVisuals()||alive.length<2)return
  clearTimeout(timer)
- const interval=17000/+speed.value
+ const interval=17000/pace()
  away={interval,next:Date.now()+interval,count:0,initial:historyList.length}
  for(const finish of [...pendingVisuals])finish()
  if(!busy)advanceAway()
@@ -2029,7 +2029,7 @@ function advanceAway(){
   groups[h.l]=[]
   alive.splice(alive.indexOf(h.l),1)
   away.count++
-  away.next+=away.interval+(h.ot.length*3440+(alive.length===4?1900:0))/+speed.value
+  away.next+=away.interval+(h.ot.length*3440+(alive.length===4?1900:0))/pace()
  }
  if(before!==away.count)storeSetting(key,packSeason(historyList))
  if(!waiting&&skipVisuals()&&alive.length>1){
@@ -2050,7 +2050,7 @@ function advanceAway(){
   if(alive.length===1){champion();return}
   if(alive.length===4&&!allies)finalFour()
  }
- if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
+ if(playing)timer=setTimeout(play,alive.length===4?4200:2300/pace())
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)startAway()
@@ -2090,7 +2090,7 @@ async function capture(w,l){
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
  const disintegrate=dissolve(loser)
  let moved=false
- const duration=1800/+speed.value,start=performance.now()
+ const duration=1800/pace(),start=performance.now()
  await new Promise(resolve=>{
   function frame(now){
    if(!wave.isConnected)return resolve()
@@ -2116,7 +2116,7 @@ async function capture(w,l){
 
 function spinWheel(ix){
  if(instant())return Promise.resolve()
- const duration=2000/+speed.value
+ const duration=2000/pace()
  const n=alive.length,travel=5*n-ix
  draw();let previous=null,lastClick=-Infinity,lastLabel=-Infinity
  const start=performance.now(),end='rotate('+(pi*10-ix*2*pi/n)+'rad)'
@@ -2393,6 +2393,12 @@ async function play(){
  if(portrait&&(episodeBreak||!byId("clipCard").hidden))return
  if(busy||alive.length<2)return
  if(skipVisuals()){startAway();return}
+ const clipStart=performance.now()
+ if(portrait&&playing){
+  // Keep the final, shorter episode above a minute at a natural playback rate.
+  clipBattles=Math.min(5,alive.length-1+historyList.length%5)
+ }
+ clipReveal=false
  let locked=queuedPair;queuedPair=null
  if(!locked&&(allies||qualifiers)){
   locked=choosePair(alive,buckets(alive),neighbors)
@@ -2410,7 +2416,7 @@ async function play(){
  title.textContent='TEAM DRAW'
  detail.textContent='Selecting attacker'
  enableClicks();busy=true;controls();spin.disabled=odds.disabled=true;spin.textContent='Drawing team…';focus=[]
- const direct=instant()||+speed.value===10
+ const direct=instant()||pace()===10
  const ready=direct&&nextDraw?.roster===alive?nextDraw:null
  nextDraw=null
  if(!direct){map();glide([-140,-385,2050,1440],680)}
@@ -2442,7 +2448,7 @@ async function play(){
  }
  historyList.push(h);storeSetting(key,packSeason(historyList))
  spin.textContent='Taking territory…'
- const pending=!special&&+speed.value===10?preloadDraw(h.w,h.l):null
+ const pending=!special&&pace()===10?preloadDraw(h.w,h.l):null
  try{
   if(view===closeup){
    const wide=frameLand([a,b],1.22)
@@ -2450,10 +2456,14 @@ async function play(){
   }
   await capture(h.w,h.l)
  }catch(error){console.warn('Map transition skipped',error)}
+ if(portrait&&playing){
+  const hold=62500/clipBattles-(performance.now()-clipStart)
+  if(hold>0)await new Promise(done=>setTimeout(done,Math.ceil(hold)))
+ }
  transfer(h.w,h.l);if(h.rebel)owner[h.l]=h.l;focus=[];update();inspect(h.w);busy=false;spin.disabled=odds.disabled=false;spin.textContent='Spin again'
  // Resolve the actual opponent against the committed borders. A new roster
  // after undo, replay, reset or a batch invalidates this draw automatically.
- if(pending&&+speed.value===10&&alive[pending.ix]===pending.a&&!away){
+ if(pending&&pace()===10&&alive[pending.ix]===pending.a&&!away){
   const list=neighbors(pending.a)
   if(list.length)nextDraw={roster:alive,ix:pending.ix,list,order:sequence(list)}
  }
@@ -2468,12 +2478,12 @@ async function play(){
   const prepare=()=>{
    if(busy||moving||alive!==rosterAtRest||document.hidden||!wheel.hidden)return
    if(!instant()&&alive.length>=140)draw()
-   if(+speed.value!==10&&!names&&wideState)paint(wideMap,[-140,-385,2050,1440])
+   if(pace()!==10&&!names&&wideState)paint(wideMap,[-140,-385,2050,1440])
   }
   if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:150})
   else setTimeout(prepare,40)
   if(away)advanceAway()
-  else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/+speed.value)
+  else if(playing)timer=setTimeout(play,alive.length===4?4200:2300/pace())
  }
  if(portrait&&(finished()||historyList.length%5===0)){showEpisode();clipStatus()}
 }
@@ -2488,7 +2498,9 @@ function champion(){spin.disabled=false;finalLog();
  away=null;playing=false;home();controls();makeGraphic();auto.disabled=odds.disabled=true;phase.textContent=division==='National'?'National champion':division+' champion';title.textContent=T[alive[0]].displayName+' OWNS THE MAP';detail.textContent='All '+roster.length+' teams united'+(['dynamic','underdog'].includes(odds.value)?' · Final Elo '+liveElo[alive[0]]:'');spin.textContent='New game';spin.onclick=showRestart;wheel.hidden=true;duel.hidden=false;if(!duel.parentElement.classList.contains('showDice'))duel.innerHTML='<div style="font-size:70px">🏆</div>'+team(alive[0]);auto.textContent='Game over'}
 
 // Portrait presentation reuses the live board, dice and season history.
-let portrait=false,episodeBreak=false
+let portrait=false,episodeBreak=false,clipReveal=false
+let clipBattles=5
+function pace(){return portrait&&playing ? 1.4*clipBattles/5 : +speed.value}
 function installPortrait(){
  if(!document.getElementById('portraitStyles'))return
  const layout=atlas.closest('.layout')
@@ -2497,7 +2509,7 @@ function installPortrait(){
  byId('settingsBtn').after(entry)
  layout.insertAdjacentHTML('afterbegin',`
  <div id="clipHead">
-  <div><small>RURAL UTAH SPORTS · <span id="clipCount"></span>/5</small><strong id="clipName"></strong></div>
+  <div><small>RURAL UTAH SPORTS · <span id="clipCount"></span></small><strong id="clipName"></strong></div>
   <div><small>EPISODE</small><strong id="episode"></strong></div>
   <div><small>TEAMS LEFT</small><strong id="remaining"></strong></div>
  </div>
@@ -2509,17 +2521,27 @@ function installPortrait(){
  let nextFrom=null
  function toggle(on){
   pauseGame()
-  portrait=on
+  portrait=on;clipReveal=false
+  if(!on){layout.classList.remove('cleanClip','reviewClip');speed.disabled=false}
   document.body.classList.toggle('portraitGame',on)
   wideState=null
   episodeBreak=false
   card.hidden=true
-  if(!on&&!finished()){spin.disabled=busy;auto.disabled=false}
+  if(!on&&!finished()){spin.disabled=busy;auto.disabled=false;auto.textContent='▶ Auto play'}
   if(on&&historyList.length&&(finished()||historyList.length%5===0&&nextFrom!==historyList.at(-1)))showEpisode()
   clipStatus()
   requestAnimationFrame(()=>{home();repaint();if(!on)entry.focus()})
  }
  entry.onclick=()=>toggle(true)
+ layout.addEventListener('click',event=>{
+  if(!portrait||event.target.closest('button,select,.map'))return
+  if(!card.hidden||busy||playing){
+   clipReveal=!clipReveal
+   if(playing&&clipReveal)pauseGame()
+   clipStatus()
+  }
+ })
+
  byId('clipExit').onclick=()=>toggle(false)
  byId('clipHome').onclick=home
  review.onclick=()=>{
@@ -2558,6 +2580,7 @@ function showEpisode(){
   row.append(img,names,score);rows.append(row)
  }
  byId('clipOutro').textContent=finished()?(allies?stateName(king):T[alive[0]].displayName)+' owns the map!':alive.length+' teams left · Who’s next?'
+ clearAnnouncement();home();clipReveal=false
  byId('clipCard').hidden=false
 }
 function clipStatus(){
@@ -2565,9 +2588,15 @@ function clipStatus(){
  if(!portrait)return
  const card=byId('clipCard'),n=historyList.length
  if(!n){episodeBreak=false;card.hidden=true}
+ const layout=atlas.closest('.layout')
+ layout.classList.toggle('reviewClip',!card.hidden)
+ layout.classList.toggle('cleanClip',!clipReveal&&(busy||playing||!card.hidden))
+ speed.disabled=busy||playing
+ if(!finished()&&!playing)auto.textContent='▶ Auto 60s+'
  byId('episode').textContent=String(Math.floor(Math.max(0,n-Number(episodeBreak||finished()))/5)+1).padStart(2,'0')
  byId('remaining').textContent=alive.length
- byId('clipCount').textContent=n%5||(episodeBreak||finished()?5:0)
+ const done=n%5||(episodeBreak||finished()?5:0)
+ byId('clipCount').textContent=done+'/'+(finished()?done:Math.min(5,done+alive.length-1))
  byId('clipReview').disabled=busy||!n||(!episodeBreak&&n%5===0)
  byId('clipReview').textContent=card.hidden?'Recap':'Back'
  byId('clipHome').hidden=!card.hidden||episodeBreak
@@ -2581,7 +2610,7 @@ function clipStatus(){
 
 function manualSpin(){clearTimeout(timer);play()}
 spin.onclick=manualSpin
-auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}}
+auto.onclick=()=>{playing=!playing;auto.textContent=playing?'Ⅱ Pause':'▶ Auto play';clearTimeout(timer);if(playing){enableClicks();if(!busy)play()}if(portrait)clipStatus()}
 if(cfg.picks)storeSetting('rusLastCustom27',cfg)
 setupOptions();setupTracker();setupSeason();installExtras();installPortrait();update();draw();document.fonts.ready.then(()=>{if(!busy)draw()});if(finished())champion();else if(qualifiers&&alive.length===stateCount)nationalRound();else if(alive.length===4&&!allies)finalFour()
 
