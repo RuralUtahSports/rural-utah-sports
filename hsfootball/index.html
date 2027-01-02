@@ -410,9 +410,9 @@ body:not(.film) .layout {
 #fieldMenu{width:min(600px,94vw);max-height:88svh;padding:16px}#choices section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:15px 0}#choices section button{grid-column:1/-1;text-align:left;color:var(--gold)}#choices label{padding:8px 2px;font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}#choices input{accent-color:var(--gold);width:17px;height:17px;flex:none;margin:0}#quick,.fast{display:flex;gap:6px;flex-wrap:wrap}#quick button{font-size:14px;padding:6px}#useField{position:sticky;bottom:0}#seasonBar #division{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.fast{margin-top:10px}.fast>*{flex:1;font-size:15px;padding:7px}.fast button{color:var(--gold)}.film .fast{display:none}.rank b,#title,.team b{overflow-wrap:anywhere}#hub b{font-size:clamp(20px,4vw,38px)}@media(max-width:460px){.brand b{font-size:15px}.brand{gap:5px}.brand img{width:30px}#seasonBar{gap:5px}#seasonBar button{padding:8px;font-size:14px}#choices label{font-size:12px}} </style><main><div class=top><h1>HS FOOTBALL <i>IMPERIALISM</i></h1><div class=stats><div><small>Battle</small><b id=num>01</b></div><div><small>Teams left</small><b id=left style="color:var(--gold)">118</b></div></div></div>
 <nav id="seasonBar"><button id=division aria-label="Choose a field">Choose field ▾</button><button id=numbers>Stats &amp; sims</button><button id=film aria-pressed=false>Cinematic</button></nav>
 <div id=saveWarning hidden>Could not save on this device. Keep this page open to preserve your game.</div>
-<style>#fieldStatus{font:14px B;letter-spacing:.6px;text-align:center;color:#b7c8dd;margin:8px auto 12px}.film #fieldStatus{display:none}#fieldMenu p,#fieldMenu label{color:#cad8e8;line-height:1.45;font-size:14px}#fieldMenu label{display:block;margin:.6em 0}#fieldMenu input{width:100%;max-width:100%}#fieldMenu select{max-width:100%}#report{white-space:pre-wrap;overflow:auto;max-height:130px;color:#ffca79;font:13px Arial}#chooseStates{width:100%;height:76px}#fieldMenu h3{color:#ffae51;border-top:1px solid #43516a;padding-top:14px}</style><div id=fieldStatus></div><div class=trackbar><button id=followBtn>★ Find &amp; follow</button> <button id=reportBtn>Tournament report</button><div id=metrics></div></div><div class=layout><div class="box map"><svg id=atlas class=national viewBox="-140 -385 2050 1440"></svg><div class=corner><button id=countySwitch aria-pressed=true>Counties</button> <button id=names onclick="toggleNames()" style="font-size:14px;padding:6px 9px">Area labels</button></div><div id=announce hidden role=status></div><div class=north>N<br>▲</div><div class=tools><button onclick="zoom(1.6)">+</button><button onclick="zoom(.625)">−</button><button aria-label="Show full map" onclick="home()">⌖</button></div><div class=note id=info>Tap a territory to inspect</div></div>
+<style>#fieldStatus{font:14px B;letter-spacing:.6px;text-align:center;color:#b7c8dd;margin:8px auto 12px}.film #fieldStatus{display:none}#fieldMenu p,#fieldMenu label{color:#cad8e8;line-height:1.45;font-size:14px}#fieldMenu label{display:block;margin:.6em 0}#fieldMenu input{width:100%;max-width:100%}#fieldMenu select{max-width:100%}#report{white-space:pre-wrap;overflow:auto;max-height:130px;color:#ffca79;font:13px Arial}#chooseStates{width:100%;height:76px}#fieldMenu h3{color:#ffae51;border-top:1px solid #43516a;padding-top:14px}</style><div id=fieldStatus></div><div class=trackbar><button id=followBtn>★ Find &amp; follow</button> <button id=reportBtn>Tournament report</button><button id=settingsBtn>Options</button><div id=stageLabel hidden></div><div id=metrics></div></div><div class=layout><div class="box map"><svg id=atlas class=national viewBox="-140 -385 2050 1440"></svg><div class=corner><button id=countySwitch aria-pressed=true>Counties</button> <button id=names onclick="toggleNames()" style="font-size:14px;padding:6px 9px">Area labels</button></div><div id=announce hidden role=status></div><div class=north>N<br>▲</div><div class=tools><button onclick="zoom(1.6)">+</button><button onclick="zoom(.625)">−</button><button aria-label="Show full map" onclick="home()">⌖</button></div><div class=note id=info>Tap a territory to inspect</div></div>
 <div class="box panel"><div class="news"><em id=bonusNote></em><span aria-live=polite id=headline></span></div><div class=row><h2 id=phase>Team draw</h2><select id=odds aria-label="Odds"><option value=dynamic>Dynamic Elo</option><option value=underdog>Underdog</option><option value=elo>Fixed Elo</option><option value=fair>Equal odds</option></select></div><div class=stage><div class=wheel id=wheel><canvas width=900 height=900 id=disk></canvas><div id=hub></div></div><div id=duel hidden></div><div><div id=title>WHO ATTACKS FIRST?</div><div class=muted id=detail>Every remaining team has a shot.</div></div></div><button class=cta id=spin>SPIN THE WHEEL</button><div class="row wide"><button id=auto>▶ Auto play</button><button id=clicks aria-pressed="true">Sound on</button><select id=speed aria-label=Speed><option value=1>1× Speed</option><option value=3>3× Speed</option><option value=10>10× Speed</option></select></div>
-<div class=fast><select id=amount aria-label="Battles to simulate"><option value=10>10 battles</option><option value=100 selected>100 battles</option><option value=500>500 battles</option><option value=99999>To final four</option></select><button id=advance>Fast-forward »</button></div><div class=options><label><input type=checkbox id=bonus> Home edge +5%</label><label><input type=checkbox id=points> Team dots</label></div><div class="actions"><button id=replay disabled>▶ Empire replay</button><button id=undo disabled>↶ Undo battle</button></div></div></div>
+<div class=fast><button hidden id=qualBtn>To national round</button><button id=champBtn title="Finish immediately, including favorite games">Sim to champion</button></div><div class=fast><select id=amount aria-label="Battles to simulate"><option value=10>10 battles</option><option value=100 selected>100 battles</option><option value=500>500 battles</option><option value=99999>To final four</option></select><button id=advance>Fast-forward »</button></div><div class=options><label><input type=checkbox id=bonus> Home edge +5%</label><label><input type=checkbox id=points> Team dots</label></div><div class="actions"><button id=replay disabled>▶ Empire replay</button><button id=undo disabled>↶ Undo battle</button></div></div></div>
 <section class="box field" id=poster hidden><div><em>RURAL UTAH SPORTS</em><h2>Championship graphic</h2><p>Save your 1080 × 1350 image or press and hold it on your phone.</p><button id=shareArt hidden>Share</button> <a id=saveArt hidden>Save PNG</a></div><img id=art alt=""></section>
 <section id=awards class="box field"><div><em>Giant killer</em><b id=giant></b></div><div><em>Most dominant</em><b id=dominant></b></div><div><em>Revenge leaders</em><b id=revenge></b></div></section>
 <div class="box field lists"><section><div class=row><h2>Empire standings</h2><input id=filter placeholder="Find a team" type=search></div><button id=leader></button><p>Ranked by map area held</p><div class=scroll id=ranks></div></section><section><h2>Battle history</h2><p id=record>Eliminations will appear here after the first spin.</p><div id=log class=scroll></div></section></div></main>
@@ -449,7 +449,7 @@ body:not(.film) .layout {
 <div class=scroll><table><thead><tr><th>Team</th><th>Titles</th><th>Avg. finish</th><th>W–L</th><th>Peak land</th></tr></thead><tbody id=careerRows></tbody></table></div>
 <p>Records include completed games for this field in this browser. Peak land is the biggest share of map area held at any point.</p></dialog>
 <dialog id=rules><h2>Last team standing</h2><p>Gold marks state borders. Dashed cyan marks county boundaries where available. White lines separate teams. Toggle Counties to hide or show the cyan lines.</p><p>Spin to draw a surviving team. The attacker is outlined in gold. The red highlight cycles clockwise through bordering teams. Each neighboring team has an equal chance to defend, even if it shares several borders.</p><p>Each team rolls three dice. Higher total takes the entire opposing empire. Ties go to sudden death. Each team rolls one unweighted die. Tied overtime rolls are discarded until one team wins. Only the deciding pair is added to the tied totals. Both Elo modes adjust dice totals by up to ±25% based on the rating gap. Equal odds removes Elo weighting. Optional home advantage multiplies the defender’s regulation score by 1.05 in any mode.</p><p><b>Dynamic Elo</b> starts from simulator ratings and counts every battle in this game, even if you switch modes. Equal teams exchange 32 points. Upsets earn more and favorites earn less. </p><p>Utah uses 2026 MaxPreps seeds. Imported numerical MaxPreps ratings convert to 1400 + 10 × rating. A missing value starts at 1400.</p><p><b>Fixed Elo</b> keeps the starting ratings fixed.</p><p>Win chances give each team half the tied outcomes. A winner with a 25% chance or less triggers an upset alert. The crown follows the largest share of map area.</p><p>Land shares use projected territory area on this map. Each school has one territory and one chance on the wheel. Separate campuses with their own teams remain distinct. A victory captures the opponent’s entire empire. Fast-forward uses the current odds and stops at four remaining teams. Undo reverses one battle at a time.</p><p>Leave this tab open with Auto Play on to continue quietly in the background. Battles advance at about one every 17 seconds at 1×, adjusted for speed. If the browser suspends the tab, it catches up on return. Pause before switching tabs to hold your place.</p><p>Replay pauses autoplay. Undo restores both teams, territories and ratings to the start of the last battle.</p><p> Tap a territory to inspect it. Imported school territories use nearest-site polygons. Disconnected areas can battle across gaps.</p>
-<p>Underdog halves the Elo advantage while keeping ratings dynamic. The favorite title estimate weights surviving schools by Elo (10× per 800 points), without forecasting borders or home edge. Rankings use area in the current field. Nearby opponents within 15 miles get local introductions.</p><p>Selected rivalry games get a special introduction. Each time you beat a team, you avenge the teams it eliminated directly. Giant Killer tracks the least likely underdog win. Most Dominant counts direct wins.</p>
+<p>Game options control map labels, highlighting, rivalries and animation. Simulated football scores translate dice results into football points without changing the winner. Sim to champion skips all pauses. State modes prefer bordering opponents and can reach the nearest eligible school if borders are blocked. Special modes pause in background tabs.</p><p>Underdog halves the Elo advantage while keeping ratings dynamic. The favorite title estimate weights surviving schools by Elo (10× per 800 points), without forecasting borders or home edge. Rankings use area in the current field. Nearby opponents within 15 miles get local introductions.</p><p>Selected rivalry games get a special introduction. Each time you beat a team, you avenge the teams it eliminated directly. Giant Killer tracks the least likely underdog win. Most Dominant counts direct wins.</p>
 <p>Cinematic mode hides extra controls for recording. Tap Exit or press Escape to return. Open Stats &amp; sims for records and season projections.</p><p>Each starting territory counts as one, regardless of size. Drag to pan, pinch with two fingers or use + and − to zoom, or tap a team in the standings to locate it. Progress saves in supported browsers. Reimport the same CSV files in the same order to resume a custom game.</p><button onclick="rules.close()">Got it</button></dialog>
 <dialog id=restart><h2>Start a new game?</h2><p>This resets only the selected game. Completed seasons stay in your all-time records.</p><div class=row><button onclick="restart.close()">Cancel</button><button id=newSeason>New game</button></div></dialog>
 <style>
@@ -490,9 +490,41 @@ body:not(.film) .layout {
 #metrics span{display:block}#metrics button{margin:5px 2px 0;min-height:33px}
 #metrics #jump{color:#ffb347}
 </style>
+<style>
+#optionsLab label{display:block;margin:9px 0}
+#optionsLab input[type=range]{display:block;width:100%;accent-color:#ffad4d}
+#optionsLab input[type=checkbox]{accent-color:#ffad4d}
+#optionsLab button,#linkBox{width:100%;margin:4px 0}
+#linkBox{background:#091524;color:white;font-size:16px}
+#stageLabel{font:15px B;color:#ffc26b;margin:6px}
+#champBtn,#qualBtn{color:#ffc26b}
+.trackbar button{padding:6px 8px;font-size:15px}
+#ledgerBody details>summary{font-size:16px}
+#ledgerBody details{margin:8px 0}
+</style>
+<dialog class=lab id=optionsLab>
+<div class=row><h2>Game options</h2><button style="width:auto" onclick="this.closest('dialog').close()">Done</button></div>
+<label>Logo size · <output id=markPct></output><input id=scalePick type=range min=50 max=125 step=5></label>
+<label>Map markers<select id=markerPick><option value=logo>School logos</option><option value=abbr>Abbreviations</option><option value=count>Territories held</option></select></label>
+<label><input type=checkbox id=stripes> Stripe similar neighboring colors</label>
+<label><input type=checkbox id=spot> Highlight selected school’s land</label>
+<label><input type=checkbox id=football> Show simulated football scores with dice</label>
+<label>Animation quality<select id=quality><option value=full>Full</option><option value=light>Reduced</option><option value=off>Instant</option></select></label>
+<label><input type=checkbox id=battery> Low power · lighter graphics and instant battles</label>
+<details><summary>Custom rivalries</summary><p>Choose two schools. Rivalries get a special introduction when the teams meet.</p>
+<input type=search id=rivalFind placeholder="Search school or city" aria-label="Search rivals"><div id=rivalList class=results></div><p id=versus></p><div id=duos></div></details>
+<button id=shareField>Copy starting field link</button><input readonly hidden id=linkBox aria-label="Starting field link"><p id=linkNote>Shares teams and game mode. Results and personal settings stay on your device.</p>
+</dialog>
+<style>
+#optionsLab label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+#optionsLab input[type=checkbox]{width:19px;height:19px;margin:0;flex:none}
+#optionsLab #scalePick{box-sizing:border-box;margin:9px 0;padding:0}
+#champBtn,#qualBtn{flex:1 1 auto;font-size:16px}
+#optionsLab .results button{margin:0}
+</style>
 <dialog class=lab id=builder>
 <div class=row><h2>Build your field</h2><button onclick="this.closest('dialog').close()">Close</button></div>
-<label>Game mode<select id=modePick><option value=custom>Custom field</option><option value=champs>State champions only · 2026</option><option value=reps>Battle of the states</option><option value=sector>Public vs private</option><option value=region>Regional warfare</option><option value=size>Classification warfare</option><option value=cindy>Cinderella</option></select></label>
+<label>Game mode<select id=modePick><option value=custom>Custom field</option><option value=qualify>Regional qualifiers</option><option value=allies>State vs. state</option><option value=rebel>Rebellion</option><option value=champs>State champions only · 2026</option><option value=reps>Battle of the states</option><option value=sector>Public vs private</option><option value=region>Regional warfare</option><option value=size>Classification warfare</option><option value=cindy>Cinderella</option></select></label>
 <p id=desc></p>
 <label>Field size<select id=limitPick><option value=0>All eligible schools</option><option>100</option><option>500</option><option>1000</option></select></label>
 <details><summary>States &amp; regions</summary><div class=chips id=regions></div><div class=chips id=stateGrid></div></details>
@@ -563,12 +595,13 @@ body:not(.film) .layout {
   field=picked.size?[...picked]:eligible
   let n=Math.min(+limit.value||Infinity,field.length)
   get('scope').textContent=(statesPicked.size?statesPicked.size+' selected':'All states + D.C.')+' · '+(classesPicked.size?classesPicked.size+' classes':'All classes')+' · '+eligible.length.toLocaleString()+' eligible'+(picked.size?' · '+picked.size+' picked':'')
-  kick.disabled=n<2
-  kick.textContent=n<2?'Choose at least 2 schools':'Play '+(n<field.length?'random ':'')+n.toLocaleString()+' schools  →'
+  const needStates=['allies','qualify'].includes(mode.value)&&new Set(field.map(i=>bank[i].state)).size<2
+  kick.disabled=n<2||needStates
+  kick.textContent=needStates?'Choose at least two states':n<2?'Choose at least 2 schools':'Play '+(n<field.length?'random ':'')+n.toLocaleString()+' schools  →'
  }
  function refresh(){
   const kind=mode.value
-  get('desc').textContent=({custom:'Mix states, classes or schools. Random draws include your favorite when eligible.',champs:titles.size+' matched title winners from MaxPreps, GHSA and UIL results. Coverage is limited to reported results matched to this roster.',reps:'Highest starting Elo per state and D.C. Ties go to the first listed program.',sector:'Compare territory by sector. Only matches to NCES public (2024–25) and private (2023–24) records enter.',region:'Compare seven regions by surviving schools and territory. Select regions below to narrow the field.',size:'Game tiers, not enrollment. Small includes 1–3A and A–AA in numbered or repeated-A systems. Large includes higher tiers and divisions 1–3 in OH, MI, WI and MA. Unmapped classes sit out.',cindy:'The lower half of nationally rated schools by starting rating. Unrated programs sit out.'})[kind]
+  get('desc').textContent=({allies:'Schools from the same state are allies. The last state standing wins together. Choose at least two states.',qualify:'Each state and D.C. play down to one qualifier. The winners meet on the national map. Use To national round to skip qualifying.',rebel:'When a school holding multiple territories loses, it has an 8% chance to reclaim its home territory once per tournament.',custom:'Mix states, classes or schools. Random draws include your favorite when eligible.',champs:titles.size+' matched title winners from MaxPreps, GHSA and UIL results. Coverage is limited to reported results matched to this roster.',reps:'Highest starting Elo per state and D.C. Ties go to the first listed program.',sector:'Compare territory by sector. Only matches to NCES public (2024–25) and private (2023–24) records enter.',region:'Compare seven regions by surviving schools and territory. Select regions below to narrow the field.',size:'Game tiers, not enrollment. Small includes 1–3A and A–AA in numbered or repeated-A systems. Large includes higher tiers and divisions 1–3 in OH, MI, WI and MA. Unmapped classes sit out.',cindy:'The lower half of nationally rated schools by starting rating. Unrated programs sit out.'})[kind]
   const reset=()=>{classesPicked.clear();refresh()}
   chips('regions',['All',...Object.keys(regional)],k=>k==='All'?!statesPicked.size:regional[k].split(' ').every(x=>statesPicked.has(x)),k=>{
    if(k==='All')statesPicked.clear()
@@ -577,7 +610,7 @@ body:not(.film) .layout {
   })
   chips('stateGrid',[...new Set(bank.map(t=>t.state))].sort(),k=>statesPicked.has(k),k=>{toggle(statesPicked,k);reset()})
   let pool=bank.filter(t=>(!statesPicked.size||statesPicked.has(t.state))&&(!players.value||players.value===t.fmt)&&
-    (kind==='custom'||kind==='region'||kind==='champs'&&titles.has(t.sid)||kind==='reps'&&representatives.has(t.sid)||kind==='sector'&&sectorOf(t.sid)||kind==='size'&&band(t)||kind==='cindy'&&shortlist.has(t.sid)))
+    (['custom','region','rebel','allies','qualify'].includes(kind)||kind==='champs'&&titles.has(t.sid)||kind==='reps'&&representatives.has(t.sid)||kind==='sector'&&sectorOf(t.sid)||kind==='size'&&band(t)||kind==='cindy'&&shortlist.has(t.sid)))
   let cls=[...new Set(pool.map(classOf))].sort()
   chips('classes',['All',...cls],k=>k==='All'?!classesPicked.size:classesPicked.has(k),k=>{if(k==='All')classesPicked.clear();else toggle(classesPicked,k);refresh()})
   eligible=pool.filter(t=>!classesPicked.size||classesPicked.has(classOf(t))).map(t=>t.sid)
@@ -610,12 +643,14 @@ body:not(.film) .layout {
    for(let i=ix>=0?1:0;i<n;i++){let j=i+Math.floor(Math.random()*(picks.length-i));[picks[i],picks[j]]=[picks[j],picks[i]]}
    picks.length=n
   }
+  if(['allies','qualify'].includes(mode.value)&&picks.every(i=>bank[i].state===bank[picks[0]].state))picks[picks.length-1]=field.find(i=>bank[i].state!==bank[picks[0]].state)
   picks.sort((a,b)=>a-b)
   let config={expanded:true,kind:mode.value,label:mode.selectedOptions[0].text.split(' ·')[0],picks,maps:[...new Set(picks.map(i=>bank[i].state))]}
   if(window.rusReady){sessionStorage.setItem('hsGridiron-50-v1-next',JSON.stringify(config));location.reload()}
   else {build.close();start(config)}
  }
  const start=async config=>{
+  if(window.rusOpening)return
   window.rusOpening=config;get('resumeCustom').disabled=get('buildBtn').disabled=true
   single.disabled=get('startAll').disabled=select.disabled=true
   const note=get('startNote')
@@ -643,7 +678,7 @@ body:not(.film) .layout {
    window.rusBorders=borders
    note.textContent='Building territories…'
    const engine=document.createElement('script')
-   engine.src='game.js?v=logofit27b'
+   engine.src='game.js?v=season27e'
    engine.onload=()=>{if(window.rusReady)dialog.close();else failed()}
    engine.onerror=failed
    document.body.appendChild(engine)
@@ -673,6 +708,37 @@ body:not(.film) .layout {
  
  dialog.oncancel=e=>e.preventDefault()
  dialog.showModal();if(pending){start(pending);return}
+ if(location.hash.startsWith('#field27/')){
+  const [_,kind,code]=location.hash.split('/')
+  const opt=[...mode.options].find(o=>o.value===kind)
+  if(opt&&code&&code.length<5000){
+   get('startNote').textContent='Reading shared field…'
+   parts('teams',4).then(JSON.parse).then(data=>{
+    if(window.rusOpening)return
+    let picks=[]
+    if(code==='all')picks=data.map((_,i)=>i)
+    if(code[0]==='m'){
+     const states=new Set(code.slice(1).match(/[A-Z]{2}/g))
+     data.forEach((t,i)=>{if(states.has(t.state))picks.push(i)})
+    }
+    if(code[0]==='s')picks=code.slice(1).split('.').map(v=>parseInt(v,36))
+    if(code[0]==='b'){
+     const bits=atob(code.slice(1).replaceAll('-','+').replaceAll('_','/'))
+     data.forEach((t,i)=>{if(bits.charCodeAt(i>>3)&(1<<(i%8)))picks.push(i)})
+    }
+    if(picks.length<2||picks.some(i=>!data[i])||new Set(picks).size!==picks.length)throw Error()
+    picks.sort((a,b)=>a-b)
+    const maps=[...new Set(picks.map(i=>data[i].state))]
+    if(maps.length<2&&['qualify','allies'].includes(kind))throw Error()
+    const label=opt.text.split(' ·')[0]
+    const button=document.createElement('button')
+    button.className='cta';button.id='openShared';button.style.marginBottom='12px'
+    button.textContent='Play shared '+label+' · '+picks.length
+    button.onclick=()=>start({expanded:true,kind,label,picks,maps,shared:true})
+    get('startAll').before(button);get('startNote').textContent='Shared field ready. Reset starts a fresh run.'
+   }).catch(()=>get('startNote').textContent='Could not read shared field. Choose a map instead.')
+  }
+ }
  select.onchange=()=>{single.disabled=!select.value;single.textContent=select.value?'Play '+select.selectedOptions[0].text.split(' · ')[0]:'Play selected map'}
  select.onchange()
  function choose(st){
