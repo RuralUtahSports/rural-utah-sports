@@ -1131,6 +1131,19 @@ function schoolSprite(source,removeDark=false){
  const W=markCanvas.width=w+8,H=markCanvas.height=h+8
  markCtx.drawImage(source,4,4,w,h)
  const frame=markCtx.getImageData(0,0,W,H),d=frame.data
+ // Caldwell's 72px watermark has only about 25 levels of contrast.
+ // Limit recovery to this asset so a future replacement renders normally.
+ const caldwell=source.src.length===655&&source.src.endsWith('JCXFoGv0lIJ6wcTBs7CQR9rWywUAAAA==')
+ if(caldwell){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const j=4*((y+4)*W+x+4)
+   const ink=Math.max(0,Math.min(1,(250-d[j])/18))
+   d[j]=255-252*ink
+   d[j+1]=255-179*ink
+   d[j+2]=255-77*ink
+   d[j+3]=255*Math.min(1,36-Math.hypot(x-35.5,y-35.5))
+  }
+ }
  const neutral=i=>d[4*i+3]>235&&Math.min(d[4*i],d[4*i+1],d[4*i+2])>=229
  const at=(x,y)=>(y+4)*W+x+4
  const corners=[at(0,0),at(w-1,0),at(0,h-1),at(w-1,h-1)]
@@ -1299,7 +1312,8 @@ function schoolSprite(source,removeDark=false){
    const a=Math.max(mask[i],mask[i-1],mask[i+1],mask[i-W],mask[i+W])
    next[i]=a
    if(a<=mask[i])continue
-   const j=i*4,tint=pass===radius?19:255,opacity=pass===radius?.84:1
+   const j=i*4,tint=caldwell ? 0 : (pass===radius ? 19 : 255)
+   const opacity=pass===radius&&!caldwell ? .84 : 1
    const before=d[j+3],add=(a-before)*opacity
    if(add<=0)continue
    for(let k=j;k<j+3;k++)d[k]=(d[k]*before+tint*add)/(before+add)
