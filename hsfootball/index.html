@@ -442,7 +442,13 @@ body.portraitGame{overflow:hidden;background:#050c15}
 
 .portraitGame .layout #wheel{width:51cqw;max-width:none}
  /* A changing school name must never move the wheel or its pointer. */
-.portraitGame .layout #wheel:not([hidden]) ~ div:last-child{flex:1 1 0%;min-width:0;overflow-wrap:anywhere}
+.portraitGame .layout .panel .stage:has(> #wheel:not([hidden])){
+ display:grid;grid-template-columns:51cqw minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ justify-content:start;align-items:center;column-gap:2cqw;min-width:0
+}
+.portraitGame .layout.cleanClip .panel .stage:has(> #wheel:not([hidden])){grid-template-columns:62cqw minmax(0,1fr)}
+.portraitGame .layout .stage #wheel:not([hidden]){grid-area:1/1;justify-self:start;aspect-ratio:1}
+.portraitGame .layout #wheel:not([hidden]) ~ div:last-child{grid-area:1/2;min-width:0;overflow-wrap:anywhere;contain:inline-size}
 .portraitGame .layout #wheel:not([hidden]){border-radius:50%;box-shadow:0 8px 20px #0009}
 .portraitGame .layout #wheel canvas{box-shadow:none;transform-origin:50% 50%}
 .portraitGame .layout #duel .team :is(.badge,img){height:9cqw;width:9cqw}
