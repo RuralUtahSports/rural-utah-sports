@@ -2432,6 +2432,15 @@ async function play(){
  focus=[a,b];map()
  phase.textContent='Border battle';title.textContent='DICE ROLL';detail.textContent='Rolling three dice per team';spin.textContent='Rolling…'
  await rollDice(a,b,h)
+ if(portrait){
+  const cards=duel.querySelectorAll('.score')
+  const winner=cards[h.w===a?0:1]
+  winner.classList.add('battleWon')
+  cards[h.w===a?1:0].classList.add('battleLost')
+  const tag=document.createElement('span')
+  tag.className='winTag';tag.textContent='WINNER'
+  winner.querySelector('strong').before(tag)
+ }
  title.textContent=T[h.w].displayName+' WINS!';detail.textContent=T[h.l].displayName+' eliminated · +'+groups[h.l].length+(groups[h.l].length===1?' territory':' territories');phase.textContent=h.ot.length?'Overtime final':'Battle result'
  if(h.rebel)detail.textContent=T[h.l].displayName+' reclaimed its home territory!'
  if(prefs.football)title.textContent+=' · Sim '+footballScore(h)
@@ -2570,14 +2579,22 @@ function showEpisode(){
  byId('clipSummary').textContent='Episode '+(start/5+1)+' · '+(finished()?'Final results':'Recap')
  const rows=byId('clipRows')
  rows.replaceChildren()
+ const header=document.createElement('div')
+ header.className='resultLabels'
+ for(const label of ['Winner','Opponent','Score']){
+  const col=document.createElement('span');col.textContent=label;header.append(col)
+ }
+ rows.append(header)
  for(const h of historyList.slice(start)){
   const row=document.createElement('div')
   const img=document.createElement('img');img.alt='';fillMark(img,h.w)
   const names=document.createElement('span')
-  names.textContent=T[h.w].displayName+' over '+T[h.l].displayName
+  names.textContent=T[h.w].displayName
+  const opponent=document.createElement('span')
+  opponent.textContent=T[h.l].displayName
   const score=document.createElement('b')
   score.textContent=(prefs.football?footballScore(h):h.a+'–'+h.b)+(h.ot?.length?' OT':'')
-  row.append(img,names,score);rows.append(row)
+  row.append(img,names,opponent,score);rows.append(row)
  }
  byId('clipOutro').textContent=finished()?(allies?stateName(king):T[alive[0]].displayName)+' owns the map!':alive.length+' teams left · Who’s next?'
  clearAnnouncement();home();clipReveal=false
